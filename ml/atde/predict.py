@@ -7,9 +7,10 @@
 Features come only from the bundle's own preprocess.py (never re-implemented here). Each result:
   anomaly_score  -score_samples, the bundle's definition (thresholds.json)
   is_anomaly     decision_function < 0
-  risk_score     the calibrated risk: the share of the stream's benign validation rows whose anomaly score
+  risk_score     the calibrated risk: the share of the stream's reference rows whose anomaly score
                  is <= this row's (calibration.json, built by ml/model1/build_calibration.py). 0.97 means
-                 "more unusual than 97% of normal traffic for that stream". Not a probability of attack.
+                 "more unusual than 97% of past traffic in that log". The reference is validation rows not
+                 labelled malicious, which is not the same as normal traffic. Not a probability of attack.
   above_alert_cutoff  anomaly_score > the stream's alert cutoff (the 99th percentile of that reference)
   family         the XGBoost family, or "UNKNOWN": below the 0.9 confidence line, not anomalous,
                  or not run because the row has no per-direction packet and byte split (true for
@@ -67,7 +68,7 @@ class ATDE:
         return f"atde-{self.version}"  # the `model` value on its alerts (contracts/LIVE_API.md 5.1)
 
     def risk_score(self, stream: str, anomaly_score: float) -> float:
-        """Percentile rank of the anomaly score among the stream's benign validation rows, 0..1."""
+        """Percentile rank of the anomaly score among the stream's reference rows (validation, not labelled malicious), 0..1."""
         ref = self.reference[stream]
         return round(float(np.searchsorted(ref, anomaly_score, side="right")) / len(ref), 4)
 

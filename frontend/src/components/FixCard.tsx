@@ -65,7 +65,7 @@ export function FixCard({ fix, approvedAt, locked, onApprove, onReject }: Props)
           <ConfidenceRing value={fix.confidence} />
         </header>
 
-        <p className={styles.why}>Why the AI picked it</p>
+        <p className={styles.why}>Why this fix</p>
         <ul className={styles.reasons}>
           {fix.reasons.slice(0, 3).map((r) => {
             const width = Math.max(0.06, Math.min(1, Math.abs(r.contribution) / BAR_FULL)) * 100;

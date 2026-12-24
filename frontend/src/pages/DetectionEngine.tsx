@@ -1,30 +1,29 @@
-// /engines/detection: the ATDE walkthrough. Until the ML team's export lands in
-// src/data/fixtures/atde_samples.json (with "source": "model-export"), this shows an honest standby.
-import atde from "../data/fixtures/atde_samples.json";
-import { EngineStandby } from "../features/engines/EngineStandby";
-
-const pctFmt = (v: number) => `${Math.round(v * 100)}%`;
+// /engines/detection: what the AI engine (ATDE, model 1) does and how well it did on held-out data.
+// Numbers: docs/ML_EVAL.md (57,758 test rows; ml/atde/eval_replay.py and eval_baselines.py).
+import { EnginePage } from "../features/engines/EnginePage";
 
 export function DetectionEngine() {
   return (
-    <EngineStandby
+    <EnginePage
       title="Detection engine"
-      subtitle="How NETRA catches attacks that rules miss. This walkthrough replays real output from our model."
-      source={atde.source}
-      model={atde.model}
-      metrics={[
-        { label: "Precision (attacks)", value: atde.metrics.precisionMalicious, format: pctFmt },
-        { label: "Recall (attacks)", value: atde.metrics.recallMalicious, format: pctFmt },
-        { label: "Scoring time p95", value: atde.metrics.scoringLatencyMsP95, format: (v) => `${v} MS` },
-      ]}
+      subtitle="What the AI engine adds next to the rules, and how well it did on data it had never seen."
+      lead="What happens to one line of a firewall log."
       stages={[
-        "A live event arrives",
-        `Rules check it first (${atde.rulesChecked} detection rules)`,
-        "Isolation Forest: how unusual is it?",
-        "XGBoost: what kind of attack?",
-        "Result, checked against the answer key",
+        "A log line arrives, from AWS VPC or a Cisco ASA firewall",
+        "Isolation Forest scores how unusual it is, against past traffic in the same log",
+        "SHAP names the three things that made it stand out",
+        "XGBoost can name the attack type, but these logs lack the data it needs, so NETRA says unknown",
+        "If a rule already flagged the same address, the AI's evidence joins that incident",
       ]}
-      note="Training labels come from an automated engine, not analyst verdicts. Analyst decisions in NETRA become new training data."
+      facts={[
+        ["Model", "ATDE 1.0.0"],
+        ["Test rows", "57,758"],
+        ["ROC-AUC, Cisco ASA", "0.94"],
+        ["ROC-AUC, AWS VPC", "0.50 (chance)"],
+        ["Attack rows caught", "68%"],
+        ["Flags that were attacks", "15%"],
+      ]}
+      note="ROC-AUC runs from 0.50 (guessing) to 1.00 (perfect). The model finds real signal in Cisco logs and none in AWS logs, so an AI flag never opens an incident on its own."
     />
   );
 }

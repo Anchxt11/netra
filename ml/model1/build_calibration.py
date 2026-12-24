@@ -2,14 +2,15 @@
 
     python ml/model1/build_calibration.py
 
-risk_score = the percentile rank of a row's raw anomaly score among the benign validation rows
-of the same stream (AWS VPC and Cisco ASA ranked separately): the share of those reference
-scores that are <= this row's score. 0.97 means "more unusual than 97% of normal traffic for
-that stream". The alert cutoff is the 99th percentile of the reference scores.
+risk_score = the percentile rank of a row's raw anomaly score among the validation rows not
+labelled malicious in the same stream (AWS VPC and Cisco ASA ranked separately): the share of those reference
+scores that are <= this row's score. 0.97 means "more unusual than 97% of past traffic in
+that log". That is not "normal traffic": the held-out test rows are all blocked connections labelled
+suspicious or malicious, none benign (docs/ML_EVAL.md). The alert cutoff is the 99th percentile of the reference scores.
 
 Reads data/interim/pool_split.parquet (on the ML laptop, not in the repo). Features are built over
 each stream's full history in time order, as in make_artifacts.py, so the rolling counts match.
-Only split == "val" rows with a benign label are used; the test split is never read for this.
+Only split == "val" rows not labelled malicious are used; the test split is never read for this.
 Writes ml/model1/calibration.json (the sorted reference scores) and adds a `calibration` block
 to thresholds.json, leaving its other keys as they are.
 """

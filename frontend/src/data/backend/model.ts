@@ -57,14 +57,15 @@ export interface ModelView {
 }
 
 /**
- * "AI engine: more unusual than 81% of normal traffic from this source. Most unusual: 42 connections in 60 s".
- * The score is model 1's calibrated risk: the share of normal validation traffic (same log source) it exceeds
- * (ml/model1/model_card.md). Not a probability of attack, so it is never worded as one.
+ * "AI engine: more unusual than 81% of past traffic in this network log. Most unusual: 42 connections in 60 s".
+ * The score is model 1's calibrated risk: the share of the same log's reference rows it exceeds
+ * (ml/model1/model_card.md). Those rows are firewall traffic not labelled malicious, which is not the same
+ * as normal traffic, so it is never called that; nor is it a probability of attack.
  */
 export function aiSentence(v: ModelView, hits: number): string {
   const named = namedClass(v.cls);
   const pct = v.score != null ? Math.min(99, Math.round(v.score * 100)) : null;
-  const rarer = pct != null ? `more unusual than ${pct}% of normal traffic from this source` : "unusual for this source";
+  const rarer = pct != null ? `more unusual than ${pct}% of past traffic in this network log` : "unusual for this network log";
   const what = named ? `looks like ${named}${v.probability != null ? ` (probability ${v.probability.toFixed(2)})` : ""}` : rarer;
   const score = named && pct != null ? `, ${rarer}` : "";
   const reasons = (v.reasons ?? []).slice(0, 3).map(reasonText).filter(Boolean);

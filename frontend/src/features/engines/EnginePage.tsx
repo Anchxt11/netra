@@ -1,42 +1,20 @@
-// An engine page before the ML team's model export arrives: what the walkthrough will show,
-// and an honest model card read from the fixture. Example data never shows a model version;
-// missing values show PENDING. Spec: docs/PAGES.md sections 2 and 3, docs/DATA_CONTRACT.md "Fixtures".
-import { Chip } from "../../components/Chip";
+// One engine explained: what it does, step by step, and an honest model card with its measured results.
+// Every number shown must come from a run in the repo (docs/ML_EVAL.md names each one).
 import { GlassCard } from "../../components/GlassCard";
 import { BoxTitle, Panel } from "../../components/Panel";
-import styles from "./EngineStandby.module.css";
-
-interface Model {
-  name: string;
-  version: string;
-  trainedAt: string | null;
-  trainingData: string;
-}
+import styles from "./EnginePage.module.css";
 
 interface Props {
   title: string;
   subtitle: string;
-  /** The fixture's top-level "source": "example" or "model-export". */
-  source: string;
-  model: Model;
-  metrics: { label: string; value: number | null; format?: (v: number) => string }[];
+  lead: string;
   stages: string[];
+  /** The model card: what it is, then how well it does. */
+  facts: [label: string, value: string][];
   note: string;
 }
 
-// The fixture template says "confirm with ML pair" until the real description arrives.
-const known = (text: string | null) => (text && !/^confirm/i.test(text) ? text : null);
-
-export function EngineStandby({ title, subtitle, source, model, metrics, stages, note }: Props) {
-  const example = source !== "model-export";
-  const rows: [string, string | null][] = [
-    ["Model", model.name],
-    ["Version", example ? null : `v${model.version}`],
-    ["Trained", example ? null : model.trainedAt],
-    ["Training data", known(model.trainingData)],
-    ...metrics.map((m): [string, string | null] => [m.label, m.value === null ? null : (m.format ?? String)(m.value)]),
-  ];
-
+export function EnginePage({ title, subtitle, lead, stages, facts, note }: Props) {
   return (
     <section className={styles.page}>
       <header className={styles.head}>
@@ -46,16 +24,8 @@ export function EngineStandby({ title, subtitle, source, model, metrics, stages,
 
       <div className={styles.grid}>
         <GlassCard className={styles.walkthrough}>
-          <div className={styles.cardHead}>
-            <BoxTitle>Walkthrough</BoxTitle>
-            <Chip tone="muted" dashed>
-              Waiting for the model export
-            </Chip>
-          </div>
-          <p className={styles.lead}>
-            This page replays real output from {model.name}, one step at a time. It fills in as soon as the ML team's model export
-            arrives.
-          </p>
+          <BoxTitle>How it works</BoxTitle>
+          <p className={styles.lead}>{lead}</p>
           <ol className={styles.stages}>
             {stages.map((s, i) => (
               <li key={s}>
@@ -66,12 +36,12 @@ export function EngineStandby({ title, subtitle, source, model, metrics, stages,
           </ol>
         </GlassCard>
 
-        <Panel title="Model card" meta={example ? <Chip tone="muted">Example data</Chip> : undefined} corners={["tr", "bl"]} className={styles.card}>
+        <Panel title="Model card" corners={["tr", "bl"]} className={styles.card}>
           <dl className={styles.facts}>
-            {rows.map(([label, value]) => (
+            {facts.map(([label, value]) => (
               <div key={label}>
                 <dt>{label}</dt>
-                <dd className={value === null ? styles.pending : undefined}>{value ?? "PENDING"}</dd>
+                <dd>{value}</dd>
               </div>
             ))}
           </dl>

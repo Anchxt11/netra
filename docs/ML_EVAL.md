@@ -1,7 +1,40 @@
 # ML Evaluation – ATDE Model 1 (held-out test set)
 
 > The first section comes from `python ml/model1/build_calibration.py` and `python ml/atde/eval_calibration.py` (2026-10-08). The second comes from `python ml/atde/eval_replay.py` (2026-10-07 06:43 UTC). Only numbers from these runs appear here.
-> Re-running `eval_replay.py` rewrites this whole file: copy the first section back afterwards.
+> Re-running `eval_replay.py` rewrites this whole file: copy the sections above "Earlier run" back afterwards.
+
+## Read this first
+- **"Benign" below means "not labelled malicious".** All 57,758 test rows are blocked connections (AWS `REJECT`, Cisco `Deny`), labelled `suspicious` (53,934) or `malicious` (3,824). None is labelled benign, so nothing here measures false alarms on normal traffic.
+- **Don't quote "99.2% of incidents detected" on its own.** The model flags 31% of all rows to get there, and 85% of those flags are not malicious. On AWS, flagging rows at random catches more incidents.
+
+## Against simple baselines (2026-12-24)
+Run: `python ml/atde/eval_baselines.py`, same 57,758 test rows. ROC-AUC runs from 0.5 (guessing) to 1.0 (perfect).
+
+| stream | rows | malicious (base rate) | model 1 ROC-AUC | `cnt_600s` alone ROC-AUC | model 1 PR-AUC | `cnt_600s` alone PR-AUC |
+|---|---|---|---|---|---|---|
+| aws_vpc_flow_log | 13,160 | 0.2366 | 0.499 | 0.542 (more = malicious) | 0.237 | 0.322 |
+| cisco_asa | 44,598 | 0.0159 | 0.942 | 0.973 (fewer = malicious) | 0.136 | 0.280 |
+
+| stream | rows flagged | of those, not malicious | incidents | caught by model 1 | caught by random flagging at the same rate |
+|---|---|---|---|---|---|
+| aws_vpc_flow_log | 63.0% | 77.0% | 44 | 88.6% | 97.7% |
+| cisco_asa | 21.4% | 92.7% | 577 | 100.0% | 26.2% |
+
+- **Cisco ASA: real signal.** The model catches every incident; random flagging catches about a quarter. But one count, connections from the same address in 10 minutes, ranks rows better. It works backwards: malicious rows come from the quietest addresses.
+- **AWS VPC: no signal.** The model ranks rows no better than chance.
+- The direction of the single count was picked on these same rows, which slightly favours it.
+
+## Model 2 (CRIE): the ML team's held-out results
+From the outputs saved in `CRIE_Model2_Remediation_ML.ipynb` (not rerun here: its training files are not in the repo). "Right" means the public sources list that fix for the technique.
+
+| what was tested | test techniques | share of the top 3 that were right (precision@3) | at least one right in the top 3 (hit@3) |
+|---|---|---|---|
+| CRIE as shipped (75% evidence, 25% model) | 140 | 0.743 | 0.850 |
+| evidence only | 140 | 0.764 | 0.864 |
+| model only | 140 | 0.550 | 0.779 |
+| model only, on technique families it never saw | 155 | 0.473 | 0.735 |
+
+The evidence and the answers come from the same knowledge bases, so this checks agreement with those sources, not with analysts. The model adds nothing where evidence exists; its use is for techniques the sources don't cover.
 
 ## Calibrated risk score (2026-10-08): new against old
 

@@ -104,7 +104,7 @@ An event is anomalous when:
 
 
 
-`risk\_score` (0 to 1) is the share of the same stream's benign validation rows (AWS VPC and Cisco ASA ranked separately) whose Isolation Forest anomaly score is at or below this row's, so 0.97 means "more unusual than 97% of normal traffic for that stream"; it is not a probability of attack and not XGBoost's confidence.
+`risk\_score` (0 to 1) is the share of the same stream's reference rows (AWS VPC and Cisco ASA ranked separately) whose Isolation Forest anomaly score is at or below this row's, so 0.97 means "more unusual than 97% of past traffic in that log"; it is not a probability of attack and not XGBoost's confidence. The reference is the validation rows not labelled malicious. That is not the same as normal traffic: every held-out test row is a blocked connection labelled suspicious or malicious, and none is labelled benign.
 
 
 
@@ -121,6 +121,14 @@ Real-time network security event scoring.
 
 
 \## Limitations
+
+
+
+\- On the held-out test rows the model separates malicious from suspicious rows on Cisco ASA (ROC-AUC 0.942) but not on AWS VPC (0.499, no better than chance). One simple count does better on both. See "Against simple baselines" in docs/ML\_EVAL.md.
+
+\- XGBoost does not run on either stream: they carry no per-direction packet and byte counts, so the family is always UNKNOWN.
+
+\- The model cannot score web events, so it does not see the lab's live attacks.
 
 
 
