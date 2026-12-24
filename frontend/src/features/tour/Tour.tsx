@@ -31,7 +31,7 @@ const STEPS: TourStep[] = [
   {
     target: "fixes",
     title: "Fix",
-    text: "Hover to see the top 3 fixes, click to open them with their reasons. Nothing runs until you approve.",
+    text: "Hover to see the top 3 fixes, click or tap to open them with their reasons. Nothing runs until you approve.",
   },
   {
     target: "feed",
@@ -46,7 +46,7 @@ const STEPS: TourStep[] = [
   {
     target: "scope",
     title: "Threat scope",
-    text: "All open incidents at a glance. Hover any tile to open it; the closer a dot is to the centre, the less time is left.",
+    text: "All open incidents at a glance. Hover or tap any tile to open it; the closer a dot is to the centre, the less time is left.",
   },
   {
     target: "involved",
@@ -73,6 +73,7 @@ const STEPS: TourStep[] = [
 const KEY = "netra.toured";
 const PAD = 8;
 const CARD_W = 320;
+const CARD_H = 224; // the tallest card (three lines of text), to know whether it fits
 const GAP = 14;
 
 const seen = () => {
@@ -159,7 +160,7 @@ export function Tour({ autoStart }: { autoStart: boolean }) {
 
   if (!open || !rect) return null;
 
-  // Place the card beside the box: right if there is room, else left, else below.
+  // Place the card beside the box: right if there is room, else left, else below, else above.
   const spot = { top: rect.top - PAD, left: rect.left - PAD, width: rect.width + PAD * 2, height: rect.height + PAD * 2 };
   const vw = window.innerWidth;
   const vh = window.innerHeight;
@@ -169,8 +170,9 @@ export function Tour({ autoStart }: { autoStart: boolean }) {
   if (left < 12) {
     left = Math.min(Math.max(12, spot.left), vw - CARD_W - 12);
     top = spot.top + spot.height + GAP;
+    if (top + CARD_H > vh && spot.top - GAP - CARD_H >= 12) top = spot.top - GAP - CARD_H;
   }
-  top = Math.min(Math.max(80, top), vh - 220);
+  top = Math.min(Math.max(12, top), vh - CARD_H);
 
   return (
     <div className={styles.tour} role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-text">

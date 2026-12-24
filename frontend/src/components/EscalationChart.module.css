@@ -156,3 +156,10 @@
     visibility: hidden;
   }
 }
+
+/* Phones: narrow labels wrap, so the highest step needs room under the List button. */
+@media (max-width: 719px) {
+  .chart {
+    margin-top: 22px;
+  }
+}

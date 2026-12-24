@@ -132,6 +132,9 @@ function ThresholdRow({
 
   const field = (level: Level) => (
     <label className={styles.field}>
+      <span className={styles.fieldLabel} aria-hidden="true">
+        {level === "warn" ? "Warning at" : "Critical at"}
+      </span>
       <input
         aria-label={`${kpiLabel(name)}, ${level === "warn" ? "warning" : "critical"} line, in ${unit}`}
         className={styles.input}

@@ -156,7 +156,7 @@
 
 .row {
   display: grid;
-  grid-template-columns: 58px 98px minmax(0, 1fr) auto;
+  grid-template-columns: 58px 105px minmax(0, 1fr) auto; /* 105px: the longest address, 15 characters */
   gap: 8px;
   align-items: center;
   padding: 6px 6px;
