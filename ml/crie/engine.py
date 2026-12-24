@@ -3,7 +3,7 @@
     from ml.crie.engine import recommend
     recommend(incident) -> {"version", "fixes": [...3]} or {"version", "fallback": {...}}
 
-A thin wrapper: it imports the ML team's own engine (model_2_temp/crie_deployment/crie_engine.py,
+A thin wrapper: it imports the ML team's own engine (ml/model2/crie_deployment/crie_engine.py,
 which loads crie_model.joblib once) and changes nothing in it. It only translates our incident
 into the engine's call and the engine's answer into R0's output.
 
@@ -23,8 +23,8 @@ from functools import lru_cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-ENGINE_DIR = ROOT / "model_2_temp" / "crie_deployment"
-KNOWLEDGE_DIR = ROOT / "model_2_temp"
+ENGINE_DIR = ROOT / "ml" / "model2" / "crie_deployment"
+KNOWLEDGE_DIR = ROOT / "ml" / "model2"
 
 # Our severity 1..5 (contracts: low 2, medium 3, high 4, critical 5) in the engine's words.
 SEVERITY = {1: "info", 2: "low", 3: "medium", 4: "high", 5: "critical"}

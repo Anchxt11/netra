@@ -13,7 +13,7 @@ class ATDEPipeline:
     flags the event as anomalous.
     """
 
-    def __init__(self, stream, model_dir="models"):
+    def __init__(self, stream, model_dir="ml/model1"):
         self.stream = stream
         self.if_stage = IFStage(
             stream=stream,
@@ -55,7 +55,7 @@ class ATDEPipeline:
         }
 
 
-def create_pipeline(stream, model_dir="models"):
+def create_pipeline(stream, model_dir="ml/model1"):
     return ATDEPipeline(
         stream=stream,
         model_dir=model_dir,

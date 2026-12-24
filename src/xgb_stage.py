@@ -47,7 +47,7 @@ def build_xgb_features(src_packets, dst_packets, src_bytes, dst_bytes, proto):
 
 
 class XGBStage:
-    def __init__(self, model_dir="models"):
+    def __init__(self, model_dir="ml/model1"):
         d = Path(model_dir)
         art = joblib.load(d / "stage3_xgb_open_set.joblib")
         self.model = art["model"]

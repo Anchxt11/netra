@@ -5,7 +5,7 @@ import pandas as pd
 class IFStage:
     """Isolation Forest inference adapter."""
 
-    def __init__(self, stream, model_dir="models"):
+    def __init__(self, stream, model_dir="ml/model1"):
         self.stream = stream
 
         if stream == "aws_vpc_flow_log":

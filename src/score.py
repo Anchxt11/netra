@@ -30,18 +30,18 @@ except (ImportError, ValueError):
     from xgb_stage import XGBStage, build_xgb_features, UNKNOWN
 
 try:
-    from model_2_temp.crie_deployment.crie_engine import model1_to_crie
+    from ml.model2.crie_deployment.crie_engine import model1_to_crie
 except (ImportError, ValueError):
     import sys
     from pathlib import Path
     _repo_root = Path(__file__).resolve().parent.parent
     if str(_repo_root) not in sys.path:
         sys.path.insert(0, str(_repo_root))
-    _crie_dir = _repo_root / "model_2_temp" / "crie_deployment"
+    _crie_dir = _repo_root / "ml" / "model2" / "crie_deployment"
     if str(_crie_dir) not in sys.path:
         sys.path.insert(0, str(_crie_dir))
     try:
-        from model_2_temp.crie_deployment.crie_engine import model1_to_crie
+        from ml.model2.crie_deployment.crie_engine import model1_to_crie
     except (ImportError, ValueError):
         from crie_engine import model1_to_crie
 
@@ -140,7 +140,7 @@ class Detector:
         self,
         if_stage,
         xgb_stage=None,
-        model_dir="models",
+        model_dir="ml/model1",
         crie_adapter=None,
         enable_remediation=True,
     ):

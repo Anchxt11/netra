@@ -1,6 +1,6 @@
 """Parse message_sanitized into diagnostic columns (prefix '_', never raw features).
 
-Direction comes from the message text, not the src_ip/dst_ip columns (see config.yaml).
+Direction comes from the message text, not the src_ip/dst_ip columns.
 """
 import ipaddress
 

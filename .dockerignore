@@ -6,13 +6,12 @@ data
 docs
 notebooks
 reports
-models
 Concurrency
 lab
 simulator
 generator
-model_2_temp/out
-model_2_temp/*.ipynb
+ml/model2/out
+ml/model2/*.ipynb
 **/__pycache__
 **/*.pyc
 **/.pytest_cache

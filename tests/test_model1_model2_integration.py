@@ -10,6 +10,10 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
+pytest.importorskip("xgboost")
+
 # Ensure repo root and src are on sys.path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
@@ -21,18 +25,18 @@ if str(SRC_DIR) not in sys.path:
 from src.if_stage import IFStage
 from src.xgb_stage import XGBStage
 from src.score import Detector, score_event
-from model_2_temp.crie_deployment.crie_engine import model1_to_crie
+from ml.model2.crie_deployment.crie_engine import model1_to_crie
 
 
-def run_smoke_test():
+def test_model_1_to_model_2():
     print("=" * 70)
     print("MODEL 1 -> MODEL 2 APPLICATION INTEGRATION SMOKE TEST")
     print("=" * 70)
 
     # 1. Initialize live stages with real trained models
     print("\n[1/6] Loading live Model 1 and Model 2 components...")
-    if_aws = IFStage("aws_vpc_flow_log", model_dir=str(REPO_ROOT / "models"))
-    xgb_stage = XGBStage(model_dir=str(REPO_ROOT / "models"))
+    if_aws = IFStage("aws_vpc_flow_log", model_dir=str(REPO_ROOT / "ml" / "model1"))
+    xgb_stage = XGBStage(model_dir=str(REPO_ROOT / "ml" / "model1"))
     detector = Detector(if_stage=if_aws, xgb_stage=xgb_stage)
     print(f"  Detector initialized: version={detector.version}")
     print(f"  IF features expected: {len(if_aws.features)}")
@@ -192,4 +196,4 @@ def run_smoke_test():
 
 
 if __name__ == "__main__":
-    run_smoke_test()
+    test_model_1_to_model_2()
