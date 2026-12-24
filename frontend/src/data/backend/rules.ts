@@ -1,4 +1,4 @@
-// The backend's 10 rules (rules/sigma/*.yaml on the backend branch), and how each one shows on the dashboard.
+// The backend's rules (rules/sigma/*.yaml), and how each one shows on the dashboard.
 // Attack types, points and sentences are ours (docs/BACKEND_INTEGRATION.md, "Proposed rule mapping").
 // Thresholds in the sentences are the rules' own. Severity comes from the backend's alert.
 import type { AttackType, Severity } from "../types";
@@ -18,6 +18,8 @@ export interface BackendRule {
 export const BACKEND_RULES: Record<string, BackendRule> = {
   brute_force: { code: "BF", attackType: "brute_force", points: 20, key: "ip" },
   credential_stuffing: { code: "CS", attackType: "credential_stuffing", points: 20, key: "ip" },
+  // Many accounts at one host, whatever the address: a campaign no single address gives away.
+  distributed_stuffing: { code: "DIST", attackType: "credential_stuffing", points: 30, key: "site" },
   suspicious_login: { code: "ADM", attackType: "admin_abuse", points: 15, key: "user" },
   privilege_escalation: { code: "SUDO", attackType: "admin_abuse", points: 20, key: "user" },
   malicious_process: { code: "PROC", attackType: "admin_abuse", points: 30, key: "user" },

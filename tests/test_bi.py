@@ -7,6 +7,7 @@ import pytest
 pgserver = pytest.importorskip("pgserver")
 psycopg = pytest.importorskip("psycopg")
 
+from datetime import datetime, timezone  # noqa: E402
 from pathlib import Path  # noqa: E402
 from urllib.parse import urlparse, urlunparse  # noqa: E402
 
@@ -42,7 +43,8 @@ def test_views_return_rows_and_the_bi_user_cannot_write(db):
     store.q("INSERT INTO kpi_alerts (kpi, level, state, value, threshold, started_at, updated_at) VALUES ('http_5xx_rate', 'warn', 'firing', 0.03, 0.02, now(), now())")
     store.insert_run({"job": "sla_check", "started_at": "2026-10-07T09:00:00Z", "finished_at": "2026-10-07T09:00:01Z",
                       "duration_ms": 9, "status": "ok", "detail": "Within the SLA.", "result": None})
-    assert bi.write_rollup(store, [{"minute": "2026-10-07 09:00:00", "events": 600, "flagged_rule": 30, "p50": 0.9, "p95": 6.2}]) == 1
+    minute = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:00")  # the views show the last 6 hours only
+    assert bi.write_rollup(store, [{"minute": minute, "events": 600, "flagged_rule": 30, "p50": 0.9, "p95": 6.2}]) == 1
     with psycopg.connect(as_bi(url), autocommit=True) as ro:
         counts = {v: len(ro.execute(f"SELECT * FROM bi.{v}").fetchall()) for v in bi.VIEWS}
         assert all(n >= 1 for n in counts.values()), counts

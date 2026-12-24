@@ -1,7 +1,7 @@
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from .. import repo
 from ..db import get_pool
@@ -15,6 +15,9 @@ class IncidentPatch(BaseModel):
     status: Literal["open", "acknowledged", "resolved"] | None = None
     notes: str | None = None
     assigned_to: int | None = None
+    # The other alerts of the same incident on the dashboard: they get the new status too, but not the notes
+    # (the decision log is counted once, from the first alert: ops/bi.py).
+    related_ids: list[int] = Field(default_factory=list, max_length=5000)
 
 
 @router.get("/alerts/recent")
@@ -61,18 +64,27 @@ async def get_incident(incident_id: int, _: CurrentUser = Depends(analyst_or_adm
 
 @router.patch("/incidents/{incident_id}")
 async def update_incident(incident_id: int, body: IncidentPatch, _: CurrentUser = Depends(analyst_or_admin)):
-    fields = body.model_dump(exclude_unset=True)
+    fields = body.model_dump(exclude_unset=True, exclude={"related_ids"})
     if not fields:
         raise HTTPException(400, "Nothing to update")
     if "status" in fields and fields["status"] is None:
         raise HTTPException(422, "status cannot be null")
     sets = [f"{k} = ${i}" for i, k in enumerate(fields, start=2)]  # keys come from the model, not the client
-    row = await get_pool().fetchrow(
-        f"UPDATE incidents SET {', '.join(sets)}, updated_ts = now() WHERE id = $1 RETURNING {repo.COLS}",
-        incident_id, *fields.values(),
-    )
-    if not row:
-        raise HTTPException(404, "Incident not found")
+    async with get_pool().acquire() as conn, conn.transaction():  # all of the incident's alerts, or none
+        row = await conn.fetchrow(
+            f"UPDATE incidents SET {', '.join(sets)}, updated_ts = now() WHERE id = $1 RETURNING {repo.COLS}",
+            incident_id, *fields.values(),
+        )
+        if not row:
+            raise HTTPException(404, "Incident not found")
+        related = []
+        if body.related_ids and "status" in fields:
+            related = await conn.fetch(
+                f"UPDATE incidents SET status = $1, updated_ts = now() "
+                f"WHERE id = ANY($2::bigint[]) AND id <> $3 AND status <> $1 RETURNING {repo.COLS}",
+                fields["status"], body.related_ids, incident_id,
+            )
     incident = dict(row)
-    manager.broadcast("incident_update", incident)
+    for changed in (incident, *map(dict, related)):
+        manager.broadcast("incident_update", changed)
     return incident

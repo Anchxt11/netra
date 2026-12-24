@@ -319,3 +319,25 @@ test("an SSRF probe opens its own incident with the path it tried", () => {
   assert.equal(inc.signals[0].ruleId, "SSRF");
   assert.equal(inc.signals[0].sentence, "172.30.0.10 tried to make the server fetch an internal address: /profile?url=http://169.254.169.254/latest/meta-data/");
 });
+
+test("a campaign spread over many addresses is one credential stuffing incident with every address in it", () => {
+  const { c, live } = setup();
+  // Twenty accounts, one failure each, from twenty addresses: no address trips a rule of its own.
+  let last = event({});
+  for (let i = 0; i < 20; i++) {
+    last = event({ event_type: "login", status: "failure", user: `user${i}`, ip: `203.0.113.${i}`, path: "/login" }, T0 + i * 1000);
+    c.addEvents([last], T0 + i * 1000);
+  }
+  c.addAlert(alert("distributed_stuffing", last, T0 + 19_000), T0 + 19_000);
+  assert.equal(live.size, 1);
+  const inc = [...live.values()][0];
+  assert.equal(inc.attackType, "credential_stuffing");
+  assert.equal(inc.entities.ips.length, 20);
+  assert.equal(inc.entities.users.length, 20);
+  assert.ok(inc.signals.some((s) => s.sentence === "Failed logins on 20 different accounts from 20 addresses"));
+  assert.ok(inc.signals.some((s) => s.sentence === "Failed logins on 20 or more accounts within a minute, spread across addresses"));
+
+  // One of those addresses then trips its own rule: same campaign, not a second incident.
+  hit(c, "brute_force", { event_type: "login", status: "failure", user: "user3", ip: "203.0.113.3", path: "/login" }, T0 + 25_000);
+  assert.equal(live.size, 1);
+});

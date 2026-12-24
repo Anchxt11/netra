@@ -294,11 +294,12 @@ export function createBackendSource({ apiUrl, wsUrl, getToken }: Options): DataS
       },
     },
 
-    /** Recorded on the backend: the first alert row of the incident gets the decision log in its notes. */
+    /** Recorded on the backend: the incident's first alert gets the decision log in its notes, and an approval
+     *  closes every alert in the incident. */
     sendDecision(d: Decision) {
       tracker?.decided(d.decision);
       const token = getToken();
-      const row = correlator?.rowsOf(d.incidentId)[0];
+      const [row, ...others] = correlator?.rowsOf(d.incidentId) ?? [];
       if (!token || row === undefined) return;
       // The action and the CRIE version that recommended it; CRIE only recommends, a person does the fix.
       const by = crieClient?.version(d.incidentId);
@@ -311,7 +312,7 @@ export function createBackendSource({ apiUrl, wsUrl, getToken }: Options): DataS
       }
       const health = tracker;
       void api
-        .updateIncident(token, row, { notes: lines.join("\n"), ...(d.decision === "approve" ? { status: "acknowledged" as const } : {}) })
+        .updateIncident(token, row, { notes: lines.join("\n"), ...(d.decision === "approve" ? { status: "acknowledged" as const, related_ids: others.slice(-5000) } : {}) })
         .catch(() => health?.decisionNotSaved(Date.now())); // the screen shows the decision, so say it was not logged
     },
   };

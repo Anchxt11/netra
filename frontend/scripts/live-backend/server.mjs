@@ -60,7 +60,7 @@ let buffer = [];
 let stalledUntil = 0;
 let refuseWritesUntil = 0;
 const clients = new Set();
-const config = { freshness_sla_p95_seconds: 5, freshness_window_minutes: 5, rules_enabled: {} };
+const config = { freshness_sla_p95_seconds: 5, freshness_window_minutes: 5 };
 for (const [name, [warn, crit]] of Object.entries(DEFAULT_LINES)) {
   config[`kpi.${name}.warn`] = warn;
   config[`kpi.${name}.crit`] = crit;
@@ -421,6 +421,8 @@ const server = createServer(async (req, res) => {
     const body = await readBody(req);
     for (const k of ["status", "notes", "assigned_to"]) if (k in body) row[k] = body[k];
     row.updated_ts = now();
+    // The incident's other alerts get the status too (contracts/LIVE_API.md 3.8).
+    if (body.status) for (const id of body.related_ids ?? []) if (rows[id - 1]) rows[id - 1].status = body.status;
     const { payload: _p, ...cols } = row;
     broadcast("incident_update", cols);
     console.log(`incident ${row.id} updated: ${JSON.stringify(body)}`);

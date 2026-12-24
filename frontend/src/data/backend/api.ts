@@ -38,7 +38,7 @@ export function createApi(base: string) {
     /** Public on purpose (the load test polls it). */
     freshness: () => call<FreshnessReport>(base, "/freshness"),
     health: () => call<ServerHealth>(base, "/health"),
-    updateIncident: (token: string, id: number, body: { status?: "acknowledged" | "resolved"; notes?: string }) =>
+    updateIncident: (token: string, id: number, body: { status?: "acknowledged" | "resolved"; notes?: string; related_ids?: number[] }) =>
       call<AlertRow>(base, `/incidents/${id}`, { method: "PATCH", body: JSON.stringify(body) }, token),
     /** The latest KPI reading and the trend behind it (contracts/LIVE_API.md 4.1). 404 on an API without KPIs. */
     kpi: (token: string, minutes = 15) => call<KpiReport>(base, `/kpi?minutes=${minutes}`, {}, token),

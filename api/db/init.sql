@@ -40,8 +40,7 @@ CREATE TABLE IF NOT EXISTS config (
 -- Placeholder SLA: overwrite with the number measured by the load test.
 INSERT INTO config (key, value) VALUES
     ('freshness_sla_p95_seconds', '5'),
-    ('freshness_window_minutes',  '5'),
-    ('rules_enabled',             '{}')      -- {"rule_id": false} disables a rule; B reads this
+    ('freshness_window_minutes',  '5')
 ON CONFLICT (key) DO NOTHING;
 
 -- Added later, and created by the API itself at startup (app/schema.py) so existing volumes get them too:

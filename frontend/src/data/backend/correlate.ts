@@ -13,6 +13,8 @@ const EVENT_CACHE = 20_000; // enriched events kept to look up an alert's addres
 const WAIT_FOR_EVENT_MS = 3_000; // an alert can arrive before its event: wait this long, then go without
 const LOGIN_MEMORY_MS = 10 * 60_000; // failed logins remembered per address
 const BRUTE_FORCE_WINDOW_MS = 60_000; // the backend rule's own window (rules/sigma/brute_force.yaml)
+const DISTRIBUTED_RULE = "distributed_stuffing"; // counts accounts across every address
+const DISTRIBUTED_WINDOW_MS = 60_000; // its own window (rules/sigma/distributed_stuffing.yaml)
 const EVENT_IDS_PER_SIGNAL = 10;
 
 /** Signals this grouping step derives from the events themselves (shown like rules: they are rules, ours). */
@@ -231,10 +233,13 @@ export class Correlator {
       // A failed admin login inside a password attack is part of that attack.
       type = guessing.attackType;
       key = guessing.key;
+    } else if (row.rule_id === DISTRIBUTED_RULE) {
+      // Its alert carries only the last address: the rest of the campaign is in the failed logins.
+      key = `credential_stuffing:${ev?.path ?? "/login"}`;
     } else if (type === "brute_force" || type === "credential_stuffing") {
       // One address failing on many accounts is stuffing; many such addresses are one campaign.
-      // Decided by the accounts, not the rule's name: the backend's credential_stuffing rule counts
-      // failed logins per address, so a fast guess at one password trips it too (its README says so).
+      // Decided by the accounts, not the rule's name: an address can trip brute_force first and only
+      // then move on to more accounts.
       const accounts = ev?.ip ? this.accountsFrom(ev.ip, now) : 0;
       const campaign = this.findCampaign(ip);
       if (campaign) {
@@ -266,6 +271,7 @@ export class Correlator {
     this.addSignal(draft, row.rule_id, rule.code, rule.points, ts, severity, row, ev);
     if (draft.attackType === "credential_stuffing") {
       if (ev?.ip) for (const f of this.failures.get(ev.ip) ?? []) draft.users.add(f.user);
+      if (row.rule_id === DISTRIBUTED_RULE) this.addCampaign(draft, Date.parse(ev?.event_ts ?? "") || ts);
       this.derive(draft, DERIVED.spray, ts, severity, ev, false);
     }
     this.publish(draft);
@@ -405,6 +411,15 @@ export class Correlator {
     this.open.set(key, draft);
   }
 
+  /** Every address and account that failed to log in during the distributed rule's window. */
+  private addCampaign(draft: Draft, at: number) {
+    for (const [ip, list] of this.failures) {
+      const recent = list.filter((f) => Math.abs(at - f.at) <= DISTRIBUTED_WINDOW_MS);
+      if (recent.length) draft.ips.add(ip);
+      recent.forEach((f) => draft.users.add(f.user));
+    }
+  }
+
   private findBySource(ev: EnrichedEvent | undefined): Draft | undefined {
     if (!ev) return undefined;
     const user = known(ev.user);
@@ -468,7 +483,9 @@ export class Correlator {
         return `${user} logged in from ${ip}, one of the attacking addresses${s.hits > 1 ? ` (${s.hits} accounts so far)` : ""}`;
       }
       case "credential_stuffing":
-        return `20 or more failed logins from ${d.attackType === "credential_stuffing" ? "one address" : ip} within 30 seconds${times(s.hits)}`;
+        return `Failed logins on 10 or more accounts from ${d.attackType === "credential_stuffing" ? "one address" : ip} within a minute${times(s.hits)}`;
+      case DISTRIBUTED_RULE:
+        return `Failed logins on 20 or more accounts within a minute, spread across addresses${times(s.hits)}`;
       case "suspicious_login":
         return `Failed login on an admin account (${user})${times(s.hits)}`;
       case "privilege_escalation":

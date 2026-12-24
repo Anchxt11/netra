@@ -185,7 +185,7 @@ Gains the alert fields in section 5.
 The incident row plus `payload`: the original alert exactly as it arrived on Redpanda. 404 if there is no such incident.
 
 ### 3.8 `PATCH /incidents/{id}`
-Body: any of `status` (`open`, `acknowledged`, `resolved`; not `null`), `notes` (text), `assigned_to` (a user id). An empty body is a 400. Returns the updated incident row and broadcasts it to every client as `incident_update`, including the client that changed it. The dashboard records an approved fix this way: the decision log goes in `notes`, with status `acknowledged`.
+Body: any of `status` (`open`, `acknowledged`, `resolved`; not `null`), `notes` (text), `assigned_to` (a user id), and `related_ids` (up to 5,000 ids: the other alerts of the same incident on the dashboard, which get the same `status` in the same transaction, but not the `notes`; the decision log is counted once). An empty body is a 400. Returns the updated incident row and broadcasts it, and each related row that changed, to every client as `incident_update`, including the client that changed it. The dashboard records an approved fix this way: the decision log goes in `notes` of the incident's first alert, and all its alerts become `acknowledged`.
 
 ### 3.9 `GET /freshness?minutes=` (no auth, so the load test can poll it)
 `minutes` 1 to 240. The default comes from config `freshness_window_minutes` (5). Measures `stored_ts - event_ts` over the window:
@@ -212,7 +212,7 @@ Body: any of `status` (`open`, `acknowledged`, `resolved`; not `null`), `notes` 
 `status` is `degraded` when Postgres or either Redpanda consumer is down. The dashboard polls it every 10 s.
 
 ### 3.11 `GET /config`, `PUT /config/{key}` (PUT: admin)
-`GET` returns every key: `{"freshness_sla_p95_seconds": 5, "freshness_window_minutes": 5, "rules_enabled": {}}`. `PUT /config/{key}` with body `{"value": <any JSON>}` creates or replaces one key and returns `{"key": "...", "value": ...}`.
+`GET` returns every key: `{"freshness_sla_p95_seconds": 5, "freshness_window_minutes": 5}`. `PUT /config/{key}` with body `{"value": <any JSON>}` creates or replaces one key and returns `{"key": "...", "value": ...}`.
 
 **Keys added by A1.** The API seeds the `kpi.*` keys at startup (`api/app/schema.py`, only where a key is missing, so an admin's value stays). `PUT /config` refuses a `kpi.*` key that is not `kpi.<name>.warn` or `kpi.<name>.crit` with a known name, or a value that is not a number of 0 or more or `null`: 422 with the reason in `detail`. A `null` value is stored as JSON null (no line). `traffic.settle_seconds` is still new (4.3).
 | key | value | meaning |
