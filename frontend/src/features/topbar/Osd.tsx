@@ -143,10 +143,12 @@ function SignedIn() {
   const { username, role } = session.user;
   return (
     <>
-      <Chip tone="muted">
-        <span className="visually-hidden">Signed in as </span>
-        {username.toLowerCase() === role ? role.toUpperCase() : `${role.toUpperCase()} ${username.toUpperCase()}`}
-      </Chip>
+      <span className={styles.role}>
+        <Chip tone="muted">
+          <span className="visually-hidden">Signed in as </span>
+          {username.toLowerCase() === role ? role.toUpperCase() : `${role.toUpperCase()} ${username.toUpperCase()}`}
+        </Chip>
+      </span>
       <button type="button" className={styles.tourButton} onClick={() => signOut()}>
         SIGN OUT
       </button>

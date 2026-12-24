@@ -75,3 +75,20 @@
 .bad {
   background: var(--fail);
 }
+
+/* Phones: two by two. An open tile covers both columns, whichever side it is on. */
+@media (max-width: 719px) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tiles > :nth-child(odd) {
+    --open-left: 0px;
+    --open-right: calc(-100% - var(--gap));
+  }
+
+  .tiles > :nth-child(even) {
+    --open-left: calc(-100% - var(--gap));
+    --open-right: 0px;
+  }
+}

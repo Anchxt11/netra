@@ -35,3 +35,15 @@
   border-radius: 50%;
   background: var(--c);
 }
+
+@media (max-width: 719px) {
+  .region {
+    width: calc(100vw - 32px);
+  }
+
+  .toast {
+    justify-content: center;
+    border-radius: var(--r-row);
+    white-space: normal;
+  }
+}

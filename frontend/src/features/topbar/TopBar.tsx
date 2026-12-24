@@ -29,7 +29,7 @@ export function TopBar() {
 
   return (
     <header
-      className={`${styles.row} ${scrolled ? styles.scrolled : ""}`}
+      className={`${styles.row} ${readouts ? styles.withReadouts : ""} ${scrolled ? styles.scrolled : ""}`}
       data-surface={landing && dashboardInView ? "console" : undefined}
     >
       <div className={styles.side}>{readouts && <OsdStatus />}</div>

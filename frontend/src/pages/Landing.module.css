@@ -349,3 +349,30 @@
   letter-spacing: 0.22em;
   color: var(--text-hi);
 }
+
+/* Phones: the hero text uses the full width, and its buttons stay on one line each. */
+@media (max-width: 719px) {
+  .copy {
+    left: 8px;
+    width: calc(100% - 16px);
+  }
+
+  .primary,
+  .ghost {
+    padding: 0 18px;
+    white-space: nowrap;
+  }
+
+  .section {
+    padding: 80px 8px 0;
+  }
+
+  .why,
+  .enterprise {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cta {
+    padding: 44px 24px;
+  }
+}

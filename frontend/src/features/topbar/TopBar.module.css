@@ -105,3 +105,39 @@
   background: var(--rust);
   color: var(--on-rust);
 }
+
+/* Below laptop width the readouts move under the menu (the dashboard and engine pages only). */
+@media (max-width: 1279px) {
+  .withReadouts {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 8px;
+  }
+
+  .withReadouts .bar {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    justify-self: center;
+  }
+}
+
+/* Phones: the menu spans the screen, on every page. */
+@media (max-width: 719px) {
+  .row {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px;
+    padding-top: 8px;
+  }
+
+  .row .bar {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    justify-self: stretch;
+    justify-content: space-between;
+  }
+
+  .link {
+    padding: 8px 11px;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+  }
+}

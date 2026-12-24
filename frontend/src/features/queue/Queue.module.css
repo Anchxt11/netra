@@ -171,3 +171,15 @@
   font-size: 12.5px;
   color: var(--muted);
 }
+
+/* One column: the list takes the height it needs, up to about six threats. */
+@media (max-width: 1279px) {
+  .panel {
+    height: auto;
+  }
+
+  .list {
+    flex: none;
+    max-height: 400px;
+  }
+}

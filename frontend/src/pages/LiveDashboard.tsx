@@ -1,7 +1,7 @@
 // /live: on top the live KPIs; left = what needs action, centre = the incident (how long, how it
 // escalated, how bad) with the details a hover away, right = the traffic itself.
 // Layout: docs/PAGES.md, design board "Dashboard B".
-import { useEffect } from "react";
+import { useEffect, useRef, type MouseEvent } from "react";
 import { Queue } from "../features/queue/Queue";
 import { IncidentFocusEmpty } from "../features/detail/IncidentFocusEmpty";
 import { IncidentHero } from "../features/detail/IncidentHero";
@@ -14,6 +14,9 @@ import { DemoDock } from "../features/demo/DemoDock";
 import { Tour } from "../features/tour/Tour";
 import { useNetra, useRankedIncidents } from "../store/useNetra";
 import styles from "./LiveDashboard.module.css";
+
+/** Below this width the dashboard is one column (LiveDashboard.module.css). */
+const ONE_COLUMN = "(max-width: 1279px)";
 
 /** `embedded`: shown at the end of the home page's story (the tour then only plays on request). */
 export function LiveDashboard({ embedded = false }: { embedded?: boolean }) {
@@ -32,6 +35,16 @@ export function LiveDashboard({ embedded = false }: { embedded?: boolean }) {
     if (!valid && ranked.length > 0) select({ kind: "incident", id: ranked[0].id });
   }, [selection, incidents, benign, ranked, select]);
 
+  // In one column the incident sits below the list: a tap on a threat scrolls down to it.
+  // Only for a tap or click (detail > 0): the arrow keys move through the list and stay there.
+  const centre = useRef<HTMLDivElement>(null);
+  const showChoice = (e: MouseEvent) => {
+    if (e.detail === 0 || !window.matchMedia(ONE_COLUMN).matches) return;
+    if (!(e.target as HTMLElement).closest("[data-row], #judged-normal")) return;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    centre.current?.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
+  };
+
   const selectedBenign = selection?.kind === "benign" ? benign.find((b) => b.id === selection.id) : undefined;
   const selectedIncident = selection?.kind === "incident" ? incidents[selection.id] : undefined;
 
@@ -42,11 +55,11 @@ export function LiveDashboard({ embedded = false }: { embedded?: boolean }) {
       <KpiStrip />
 
       <div className={styles.dash}>
-        <div className={styles.left}>
+        <div className={styles.left} onClick={showChoice}>
           <Queue />
         </div>
 
-        <div className={styles.centre}>
+        <div className={styles.centre} ref={centre}>
           {selectedBenign ? (
             <JudgedNormalDetail anomaly={selectedBenign} />
           ) : selectedIncident ? (

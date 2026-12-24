@@ -137,3 +137,24 @@
     display: none;
   }
 }
+
+/* Tablets: these two counts are also in the threat list. */
+@media (max-width: 899px) {
+  .chipLink {
+    display: none;
+  }
+}
+
+/* Phones have their own clock; the status line keeps the feed, the freshness value and the honesty chip. */
+@media (max-width: 719px) {
+  .status {
+    gap: 10px;
+  }
+
+  .clock,
+  .segs,
+  .role,
+  .feed svg {
+    display: none;
+  }
+}

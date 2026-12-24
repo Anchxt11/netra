@@ -85,3 +85,17 @@
   letter-spacing: 0.08em;
   color: var(--muted);
 }
+
+/* Phones: one fix under the other, each as tall as its text. */
+@media (max-width: 719px) {
+  .cards {
+    flex: none;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+
+  .fallback {
+    flex: none;
+    padding: 16px;
+  }
+}

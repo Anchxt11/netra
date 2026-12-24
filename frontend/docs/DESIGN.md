@@ -51,7 +51,7 @@ Going cold is shown by the ash colour plus the ACT NOW tier and a solid rust tim
 The eye mark and wordmark, the centred glass nav pill (DASHBOARD, ENGINES, HOME; no call to action), the live heartbeat trace instead of a pulsing dot, the segmented countdown ring, the evidence bar, the radar threat scope, the dotted globe and the pixel break-apart.
 
 ## Accessibility
-Focus ring 2 px rust with 2 px offset. Everything that opens on hover also opens on keyboard focus and on click, and closes with Esc. Text contrast at least 4.5:1 below 18 px. Works at 1440x900 and 1280x720 without sideways scrolling.
+Focus ring 2 px rust with 2 px offset. Everything that opens on hover also opens on keyboard focus and on click, and closes with Esc. Text contrast at least 4.5:1 below 18 px. Works at 1440x900 and 1280x720 without sideways scrolling; below 1280 px wide (tablets, phones) it is one scrolling column.
 
 ## Anti-patterns
 Uppercase paragraphs; more than one accent on a card; glass behind dense tables; colour as the only signal; decorative numbers; loops that explain nothing.

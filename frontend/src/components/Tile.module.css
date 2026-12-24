@@ -1,4 +1,5 @@
-/* The slot keeps the closed height in the layout; the tile itself grows upward over what is above. */
+/* The slot keeps the closed height in the layout; the tile itself grows upward over what is above.
+   --open-left and --open-right: set by the parent when the tiles wrap (DashboardTiles.module.css). */
 .slot {
   position: relative;
   height: var(--tile-h, 128px);
@@ -37,11 +38,13 @@
 }
 
 .open.right {
-  right: calc(-100% - var(--gap));
+  left: var(--open-left, 0px);
+  right: var(--open-right, calc(-100% - var(--gap)));
 }
 
 .open.left {
-  left: calc(-100% - var(--gap));
+  left: var(--open-left, calc(-100% - var(--gap)));
+  right: var(--open-right, 0px);
 }
 
 .head {

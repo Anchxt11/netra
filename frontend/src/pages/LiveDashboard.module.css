@@ -53,3 +53,22 @@
   grid-template-rows: minmax(0, 1fr) auto;
   gap: var(--gap);
 }
+
+/* Below laptop width: one scrolling column. Threats, the chosen incident, its tiles, the live feed. */
+@media (max-width: 1279px) {
+  .page {
+    --fix-inset: 12px;
+    height: auto;
+    min-height: 0;
+  }
+
+  .dash,
+  .centre {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .centre {
+    scroll-margin-top: 104px; /* below the pinned header when a tap on a threat scrolls here */
+  }
+}

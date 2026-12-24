@@ -53,3 +53,11 @@
   --r-glass: 28px;  --r-panel: 24px;  --r-row: 14px;  --r-btn: 12px;  --r-chip: 999px;
   --gap: 16px;  --page-pad: 24px;
 }
+
+/* Phones: slimmer margins. */
+@media (max-width: 719px) {
+  :root {
+    --gap: 12px;
+    --page-pad: 16px;
+  }
+}

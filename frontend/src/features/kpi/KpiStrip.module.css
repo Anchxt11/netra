@@ -198,3 +198,17 @@
     transition: none;
   }
 }
+
+/* Phones and tablets: swipe sideways. The third cell is cut off, which shows there is more. */
+@media (max-width: 899px) {
+  .strip {
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+
+  .cell {
+    flex: 0 0 156px;
+    scroll-snap-align: start;
+  }
+}

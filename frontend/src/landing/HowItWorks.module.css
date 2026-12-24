@@ -262,3 +262,10 @@
     grid-column: span 3;
   }
 }
+
+@media (max-width: 719px) {
+  .card,
+  .wide {
+    grid-column: 1 / -1;
+  }
+}
