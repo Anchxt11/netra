@@ -1,9 +1,12 @@
 id: web_scan
 title: Web vulnerability scanning detected
 severity: high
+# SQL words count only where they read as SQL ("union select", "(select", "drop table", "sleep("), so a page
+# called /how-to-select-a-laptop is not a scan. Plain character classes and a bounded gap, never nested
+# repeats: the path is the attacker's text, and a slow pattern would let them stall the processor.
 detection:
   event_type: http_request
-  path|regex: "(\\.env|\\.git|wp-login|phpmyadmin|xmlrpc|actuator|\\bunion\\b|\\bselect\\b|\\bdrop\\b|\\bsleep\\b|etc/passwd|\\.\\.)"
+  path|regex: '(\.env|\.git|wp-login|phpmyadmin|xmlrpc|actuator|etc/passwd|\.\.[/\\]|\bunion\b[\s/*!()0-9]+(all|distinct|select)\b|\([\s/*]*select\b|\bselect\b[\s/*!(].{0,300}?\bfrom\b|\bdrop\b[\s/*]+(table|database)\b|\bsleep\b[\s/*]*\()'
 condition: all
 timeframe: 60
 count: 10

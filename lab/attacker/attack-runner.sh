@@ -216,7 +216,8 @@ scenario_evasion_low_slow_brute() {
 }
 
 scenario_evasion_distributed_cred() {
-    # Sigma rule `credential_stuffing`: event_type=login, status=failure, timeframe=30, count=20 (per IP)
+    # Sigma rule `credential_stuffing`: event_type=login, status=failure, timeframe=60, 10 different accounts (per IP)
+    # Sigma rule `distributed_stuffing`: the same, 20 different accounts at one host from any IP (this sends one account)
     # Sigma rule `brute_force`: event_type=login, status=failure, timeframe=60, count=5 (per IP)
     # Evasion: many different source IPs each send only 1-2 attempts. No single IP hits the threshold.
     # In Docker, all requests from this container come from one IP. We simulate distribution

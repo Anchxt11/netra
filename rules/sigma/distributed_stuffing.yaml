@@ -1,0 +1,14 @@
+id: distributed_stuffing
+title: Failed logins on many different accounts at one host, from any IP
+severity: high
+# Catches a campaign spread over many addresses, where no single address fails often enough to notice.
+# events.raw is split by IP, so this count is only complete while one processor reads every partition
+# (as in docker-compose.yaml).
+detection:
+  event_type: login
+  status: failure
+condition: all
+timeframe: 60
+count: 20
+distinct: user
+group_by: host
