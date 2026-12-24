@@ -117,3 +117,31 @@ def test_live_rows_without_source_field_produce_no_source_key(atde):
         assert "source" not in s, f"score row has unexpected source key: {s.get('source')!r}"
     for a in alerts:
         assert "source" not in a, f"alert has unexpected source key: {a.get('source')!r}"
+
+
+def test_a_bad_row_never_stops_the_others(atde):
+    """One odd timestamp used to crash the service, which restarted onto the same row forever."""
+    rows = flows("aws_vpc_flow_log")[:6]
+    good = Scorer(atde, cooldown_s=0).batch(rows, now=0)[1]
+    odd = {**rows[0], "event_id": "ms", "timestamp": str(rows[0]["timestamp"]).replace("+00:00", "").replace("Z", "") + ".417Z"}
+    bad = [{**rows[0], "event_id": "x", "timestamp": "not a time"}, {**rows[0], "event_id": "y", "timestamp": 1722285727000}, None, [1]]
+    sc = Scorer(atde, cooldown_s=0)
+    _, scores = sc.batch(bad[:2] + rows + bad[2:], now=0)
+    assert [s["anomaly_score"] for s in scores] == [s["anomaly_score"] for s in good]
+    assert sc.totals["not_scorable"] == 4
+    _, scores = Scorer(atde, cooldown_s=0).batch([*rows, odd], now=0)  # milliseconds next to whole seconds
+    assert len(scores) == 7
+
+
+def test_a_row_the_model_itself_refuses_is_skipped_alone(atde, monkeypatch):
+    rows = flows("aws_vpc_flow_log")[:5]
+    real = atde.features
+    def features(frame, stream=None):
+        if (frame["event_id"] == rows[2]["event_id"]).any():
+            raise ValueError("unreadable")
+        return real(frame, stream)
+    monkeypatch.setattr(atde, "features", features)
+    sc = Scorer(atde, cooldown_s=0)
+    _, scores = sc.batch(rows, now=0)
+    assert [s["event_id"] for s in scores] == [str(r["event_id"]) for i, r in enumerate(rows) if i != 2]
+    assert sc.totals["not_scorable"] == 1

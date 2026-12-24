@@ -154,7 +154,7 @@ def main():
                     continue
                 try:
                     rows.append(json.loads(m.value()))
-                except ValueError:
+                except (ValueError, TypeError):  # not JSON, or an empty message
                     pass
                 last[(m.topic(), m.partition())] = m
             if rows:
