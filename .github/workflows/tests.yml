@@ -1,0 +1,73 @@
+# Runs on every push to main and every pull request: the Python tests, the dashboard's tests and build,
+# and a check that the Docker setups are valid.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Services and models
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"   # the version every service image uses
+          cache: pip
+          cache-dependency-path: "**/requirements.txt"
+      - run: pip install -r tests/requirements.txt
+      - run: pytest -q
+
+  dashboard:
+    name: Dashboard
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npm audit --audit-level=high
+
+  docker:
+    name: Docker setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: On a laptop
+        run: docker compose --profile lab --profile sim --profile replay config --quiet
+      - name: In public, with stand-in secrets
+        env:
+          NETRA_HOST: test.example
+          ADMIN_PASSWORD: stand-in
+          ANALYST_PASSWORD: stand-in
+          JWT_SECRET: stand-in
+          POSTGRES_PASSWORD: stand-in
+          CLICKHOUSE_PASSWORD: stand-in
+          BI_PASSWORD: stand-in
+        run: docker compose -f docker-compose.yaml -f docker-compose.azure.yaml --profile lab config --quiet
+      - name: In public, without secrets, it must refuse to start
+        run: |
+          if docker compose -f docker-compose.yaml -f docker-compose.azure.yaml config --quiet; then
+            echo "The public setup accepted missing secrets"; exit 1
+          fi

@@ -1,0 +1,9 @@
+# Everything the tests need: each service's own packages, plus the test tools.
+#   pip install -r tests/requirements.txt && pytest
+-r ../api/requirements.txt
+-r ../ml_scorer/requirements.txt
+-r ../ops/requirements.txt
+-r ../processor/requirements.txt
+-r ../replay/requirements.txt
+pytest==9.2.0
+pgserver==0.1.4   # a real Postgres inside the tests, no Docker needed
