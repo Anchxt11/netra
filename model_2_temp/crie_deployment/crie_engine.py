@@ -36,6 +36,13 @@ Y_attack_aligned = _artifact["Y_attack_aligned"]
 Y_elastic_aligned = _artifact["Y_elastic_aligned"]
 Y_d3fend_aligned = _artifact["Y_d3fend_aligned"]
 
+# Each knowledge base and its technique x action table (1 = that source supports the action).
+EVIDENCE_SOURCES = (
+    ("MITRE ATT&CK", Y_attack_aligned),
+    ("Elastic Detection Rules", Y_elastic_aligned),
+    ("D3FEND", Y_d3fend_aligned),
+)
+
 family_crosswalk = _artifact["family_crosswalk"]
 
 CRIE_EVIDENCE_WEIGHT = _artifact["CRIE_EVIDENCE_WEIGHT"]
@@ -330,8 +337,9 @@ def final_crie_inference(
         tactic_value = ""
 
     try:
+        # A technique can have several tactics ("stealth persistence"): split them, as in training.
         tactic_features = mlb_tactic.transform(
-            [[tactic_value]]
+            [str(tactic_value).split()]
         )
     except Exception:
         tactic_features = np.zeros(
@@ -541,16 +549,13 @@ def final_crie_inference(
         start=1
     ):
 
-        provenance = []
-
-        if item["evidence_score"] >= 0.45:
-            provenance.append("MITRE ATT&CK")
-
-        if item["evidence_score"] >= 0.70:
-            provenance.append("Elastic Detection Rules")
-
-        if item["evidence_score"] > 0:
-            provenance.append("D3FEND")
+        # The knowledge bases that really link this technique to this action, read from the
+        # artifact's own source tables (never guessed from the score).
+        provenance = [
+            name
+            for name, table in EVIDENCE_SOURCES
+            if table.iloc[idx][item["action_id"]] > 0
+        ]
 
         if item["evidence_score"] > 0 and item["ml_probability"] >= 0.5:
             rationale = (

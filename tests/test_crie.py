@@ -47,6 +47,35 @@ def test_an_incident_with_model_1_output():
     check_fixes(recommend(unknown))
 
 
+def test_provenance_names_only_the_sources_that_support_the_fix():
+    """Every label comes from the artifact's source tables, for every technique CRIE knows."""
+    e = _engine()
+    ctx = {"src_ip": "192.0.2.1", "username": "u", "host": "h", "dst_ip": "192.0.2.2", "domain": "d.test"}
+    checked = 0
+    for technique, i in e.technique_to_index.items():
+        for r in e.final_crie_inference(technique, severity=5, alert_context=ctx)["recommendations"]:
+            real = [name for name, table in (("MITRE ATT&CK", e.Y_attack_aligned),
+                                             ("Elastic Detection Rules", e.Y_elastic_aligned),
+                                             ("D3FEND", e.Y_d3fend_aligned))
+                    if table.iloc[i][r["action_id"]] == 1]
+            assert r["provenance"] == real, (technique, r["action_id"])
+            checked += 1
+    assert checked > 1000
+
+
+def test_a_technique_with_several_tactics_uses_all_of_them():
+    """CRIE was trained on the tactics split apart, so "a b" must reach the model as a and b."""
+    e = _engine()
+    tactics = e.dataset["tactic"].fillna("").astype(str)
+    several = next(t for t, i in e.technique_to_index.items() if len(tactics.iloc[i].split()) > 1)
+    seen = []
+    real = e.mlb_tactic.transform
+    with patch.object(e.mlb_tactic, "transform", side_effect=lambda x: seen.append(x) or real(x)):
+        e.final_crie_inference(several, severity=4)
+    assert seen == [[tactics.iloc[e.technique_to_index[several]].split()]]
+    assert set(seen[0][0]) <= set(e.mlb_tactic.classes_)
+
+
 def test_the_fallback():
     # Unknown technique
     out = recommend({**BASE, "mitre_technique": "T9999.001"})
