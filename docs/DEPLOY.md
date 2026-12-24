@@ -17,8 +17,8 @@ phone / laptop ──HTTPS 443──► Caddy (web) ─┬─ /api/*  ─► api
 Power BI Desktop ──5432 (lead's IP only)──► Postgres, as the read-only netra_bi user
 ```
 - **Open to the internet:** 80 (redirects to HTTPS) and 443, both Caddy. Caddy gets the certificate from Let's Encrypt by itself; `<ip>.sslip.io` is a free DNS name that resolves to that IP.
-- **Open to one address:** 5432, through an Azure network security group (NSG) rule for the lead's public IP. 22 (SSH) is open only to the deploying laptop's IP.
-- **Not reachable from outside:** the API, Redpanda Console, Redpanda, ClickHouse and the lab's nginx are bound to `127.0.0.1` on the VM (`docker-compose.azure.yaml`). Juice Shop and the attackers sit on an internal Docker network with no outside access.
+- **Open to one address, and only while Power BI needs it:** 5432, with `POSTGRES_BIND=0.0.0.0` in `.env` and an Azure network security group (NSG) rule for the lead's public IP. 22 (SSH) is open only to the deploying laptop's IP.
+- **Not reachable from outside:** the API, Redpanda Console, Redpanda, ClickHouse, Postgres and the lab's nginx are bound to `127.0.0.1` (`docker-compose.yaml`). Juice Shop and the attackers sit on an internal Docker network with no outside access.
 - Two layers: the NSG blocks every port it doesn't list, and the compose file doesn't publish the internal ports in the first place. Docker's published ports skip the VM's own firewall (ufw), so the NSG is the one that counts.
 - One address for the dashboard and the API means no CORS problems; `CORS_ORIGINS` is still set to that address only.
 
@@ -48,7 +48,7 @@ ssh netra 'cd netra && git pull && make azure-up'
 | stop (keeps data) | `make azure-down` |
 
 ## Power BI access
-Add the lead's address to the NSG (find it at https://ifconfig.me on their laptop):
+Put `POSTGRES_BIND=0.0.0.0` in the VM's `.env` and run `make azure-up`. Then add the lead's address to the NSG (find it at https://ifconfig.me on their laptop):
 ```bash
 az network nsg rule create -g netra-rg --nsg-name netra-vm-nsg -n postgres-powerbi --priority 1030 \
   --source-address-prefixes <LEAD_IP>/32 --destination-port-ranges 5432 --protocol Tcp --access Allow
@@ -56,7 +56,7 @@ az network nsg rule create -g netra-rg --nsg-name netra-vm-nsg -n postgres-power
 Then follow POWER_BI.md with server `20.244.8.57` and the `BI_PASSWORD` from the VM's `.env`. If the lead's address changes (a new network), update the rule: `az network nsg rule update ... --source-address-prefixes <NEW_IP>/32`.
 
 ## Changing a password later
-`ADMIN_PASSWORD`, `ANALYST_PASSWORD`, `JWT_SECRET` and `BI_PASSWORD` apply on the next `make azure-up`. `POSTGRES_PASSWORD` and `CLICKHOUSE_PASSWORD` are set only when their volume is first created, so change them inside the database too (`ALTER USER soc PASSWORD '...'` in Postgres) before updating `.env`.
+`ADMIN_PASSWORD`, `ANALYST_PASSWORD`, `JWT_SECRET` and `BI_PASSWORD` apply on the next `make azure-up` (a new `JWT_SECRET` also signs everyone out). `POSTGRES_PASSWORD` and `CLICKHOUSE_PASSWORD` are set only when their volume is first created, so change them inside the database too (`ALTER USER soc PASSWORD '...'` in Postgres) before updating `.env`.
 
 ## Cost
 `Standard_D4as_v4` in Central India costs roughly USD 0.17 to 0.20 an hour (check the Azure pricing calculator before quoting it). **Deallocate it when not in use**, so compute stops being billed (the disk and public IP still cost a little):

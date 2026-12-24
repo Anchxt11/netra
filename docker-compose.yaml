@@ -2,6 +2,9 @@
 # Full stack: Redpanda, Generator, Processor, Console, ClickHouse, Postgres, API, Ops
 name: netra
 
+# Every port is published on this machine only (127.0.0.1). To reach the API or Postgres from another
+# machine, set API_BIND or POSTGRES_BIND to 0.0.0.0 in .env, behind a firewall rule for that one address.
+
 services:
 
   # ─── Redpanda (Kafka-compatible broker) ──────────────────────────────────────
@@ -21,8 +24,8 @@ services:
       - --node-id 0
       - --check=false
     ports:
-      - "19092:19092"   # Kafka API (host access)
-      - "19644:9644"    # Admin API
+      - "127.0.0.1:19092:19092"   # Kafka API (host access)
+      - "127.0.0.1:19644:9644"    # Admin API
     healthcheck:
       test: ["CMD-SHELL", "rpk cluster health | grep -E 'Healthy:.+true' || exit 1"]
       interval: 5s
@@ -56,7 +59,7 @@ services:
     environment:
       KAFKA_BROKERS: redpanda:9092
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8080/admin/health || exit 1"]
       interval: 15s
@@ -148,9 +151,9 @@ services:
       POSTGRES_USER: soc
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-soc}   # set in .env before anything public (DEPLOY.md)
       POSTGRES_DB: soc
-    # Published for Power BI Desktop (docs/POWER_BI.md): on this laptop and, through the firewall rule
-    # in that doc, from another one on the same network. Power BI signs in as the read-only BI user.
-    ports: ["5432:5432"]
+    # For Power BI Desktop (docs/POWER_BI.md), which signs in as the read-only BI user. On this machine only,
+    # unless POSTGRES_BIND opens it (section 6 of that doc).
+    ports: ["${POSTGRES_BIND:-127.0.0.1}:5432:5432"]
     volumes:
       - ./api/db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
       - pgdata:/var/lib/postgresql/data
@@ -177,11 +180,11 @@ services:
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-netra}
       CLICKHOUSE_DB: netra
       CLICKHOUSE_TABLE: events
-      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me-please-0123456789}
+      JWT_SECRET: ${JWT_SECRET:-}                # empty: a random one at each start (everyone signs in again)
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin12345}
       ANALYST_PASSWORD: ${ANALYST_PASSWORD:-analyst12345}
       CORS_ORIGINS: ${CORS_ORIGINS:-*}           # the dashboard's origin when it is public, e.g. https://<host>
-    ports: ["8000:8000"]
+    ports: ["${API_BIND:-127.0.0.1}:8000:8000"]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
       interval: 10s
@@ -259,7 +262,7 @@ services:
     image: nginx:stable
     profiles: ["lab"]
     depends_on: [juice-shop]
-    ports: ["8888:80"]
+    ports: ["127.0.0.1:8888:80"]   # the shop behind it is full of holes on purpose: never on a network
     # Writes the lab's 60 MB bulk export (lab/nginx.conf) before starting nginx.
     command: ["sh", "-c", "mkdir -p /srv/rest/export && head -c 62914560 /dev/urandom > /srv/rest/export/customers.csv && exec nginx -g 'daemon off;'"]
     volumes:

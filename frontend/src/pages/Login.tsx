@@ -43,9 +43,11 @@ export default function Login() {
       setError(
         status === 401
           ? "That username and password do not match."
-          : status === 0
-            ? `Cannot reach the server at ${API_URL}. Is the backend running?`
-            : "The server could not sign you in. Try again.",
+          : status === 429
+            ? "Too many failed tries. Wait 5 minutes, then try again."
+            : status === 0
+              ? `Cannot reach the server at ${API_URL}. Is the backend running?`
+              : "The server could not sign you in. Try again.",
       );
       setBusy(false);
     }

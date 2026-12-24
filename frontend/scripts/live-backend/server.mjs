@@ -19,7 +19,7 @@
 //        with the contract's example fixes (4.7), or its fallback for an incident with no technique.
 //        Test input only: the real CRIE runs in the API (ml/crie/engine.py).
 import { spawn } from "node:child_process";
-import { createHash, createHmac } from "node:crypto";
+import { createHash, createHmac, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import { dirname, resolve } from "node:path";
 import { createInterface } from "node:readline";
@@ -34,8 +34,8 @@ const backend = resolve(at >= 0 ? args.splice(at, 2)[1] : process.env.NETRA_BACK
 const simArgs = args.length ? args : ["--rate", "12", "--warmup", "15", "--attack-every", "45"];
 const PORT = Number(process.env.PORT ?? 8000);
 
-// Same development defaults as api/app/settings.py.
-const SECRET = "dev-secret-change-me-please-0123456789";
+// A new signing key at each start, and the same development accounts as api/app/settings.py.
+const SECRET = randomBytes(32).toString("hex");
 const TTL_S = 60 * 60;
 const USERS = [
   { id: 1, username: "admin", password: "admin12345", role: "admin" },
@@ -456,7 +456,7 @@ server.on("upgrade", (req, socket) => {
   socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
 
   const client = {
-    claims: decodeToken(url.searchParams.get("token")),
+    claims: null, // set by its first message, {"type": "auth", "token": "..."}: like the real API
     send: (text) => socket.writable && socket.write(frame(0x1, Buffer.from(text))),
     close: (code, reason) => {
       const p = Buffer.alloc(2 + Buffer.byteLength(reason));
@@ -468,10 +468,18 @@ server.on("upgrade", (req, socket) => {
   };
   socket.on("error", () => clients.delete(client));
   socket.on("close", () => clients.delete(client));
-  if (!client.claims) return client.close(4401, "invalid or expired token"); // accept, then close: like the real API
-
-  clients.add(client);
-  client.send(JSON.stringify({ type: "hello", data: { username: client.claims.username, role: client.claims.role }, server_ts: now() }));
+  const signIn = (text) => {
+    let msg = null;
+    try {
+      msg = JSON.parse(text);
+    } catch {
+      // not JSON: refused below
+    }
+    client.claims = msg?.type === "auth" ? decodeToken(msg.token) : null;
+    if (!client.claims) return client.close(4401, "invalid or expired token");
+    clients.add(client);
+    client.send(JSON.stringify({ type: "hello", data: { username: client.claims.username, role: client.claims.role }, server_ts: now() }));
+  };
 
   let buf = Buffer.alloc(0);
   socket.on("data", (chunk) => {
@@ -488,7 +496,8 @@ server.on("upgrade", (req, socket) => {
       buf = buf.subarray(off + 4 + len);
       if (op === 0x8) return client.close(1000, "");
       if (op === 0x9) socket.write(frame(0xa, payload));
-      if (op === 0x1 && payload.toString().trim().toLowerCase() === "ping") client.send(JSON.stringify({ type: "pong", server_ts: now() }));
+      if (op === 0x1 && !client.claims) signIn(payload.toString());
+      else if (op === 0x1 && payload.toString().trim().toLowerCase() === "ping") client.send(JSON.stringify({ type: "pong", server_ts: now() }));
     }
   });
 });

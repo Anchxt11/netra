@@ -64,8 +64,8 @@ No prompt in the build plan builds the server's `traffic` message yet (A1 built 
 
 ## 2. Conventions (all routes and messages)
 
-- **Addresses.** REST `http://localhost:8000`, WebSocket `ws://localhost:8000/ws?token=<JWT>`. The dashboard reads `VITE_WS_URL` and `VITE_API_URL`. Interactive docs: `http://localhost:8000/docs`.
-- **Auth.** REST: header `Authorization: Bearer <JWT>`. WebSocket: the `token` query parameter. Roles: `analyst`, `admin` (admin = analyst plus users and config). Tokens last 60 minutes. Development accounts are in `api/app/settings.py`; change them and `jwt_secret` before anything public.
+- **Addresses.** REST `http://localhost:8000`, WebSocket `ws://localhost:8000/ws`. The dashboard reads `VITE_WS_URL` and `VITE_API_URL`. Interactive docs: `http://localhost:8000/docs`.
+- **Auth.** REST: header `Authorization: Bearer <JWT>`. WebSocket: the first message, `{"type": "auth", "token": "<JWT>"}`, within 10 s (not the address: addresses end up in logs). Roles: `analyst`, `admin` (admin = analyst plus users and config). Tokens last 60 minutes. Development accounts are in `api/app/settings.py`; set your own before anything public (`docker-compose.azure.yaml` refuses to start without them). With no `JWT_SECRET`, the API signs with a random key, so a restart signs everyone out.
 - **Field names** are snake_case on the wire. The dashboard converts to its own camelCase types.
 - **Times** are ISO 8601 strings in UTC. Two forms appear today: the processor writes `2026-10-07T09:15:02.417Z`, the API writes `2026-10-07T09:15:02.417000+00:00`. Clients accept both (`Date.parse` does). New fields use the API's form.
 - **Units.** Rates are ratios from 0 to 1, not percentages. Bytes are bytes. Durations carry their unit in the field name (`_ms`, `_seconds`).
@@ -96,7 +96,7 @@ Response 200:
   "user": {"id": 2, "username": "analyst", "role": "analyst"}
 }
 ```
-Wrong name or password, or an inactive account: 401 `{"detail": "Invalid credentials"}`.
+Wrong name or password, or an inactive account: 401 `{"detail": "Invalid credentials"}`. After 5 wrong passwords for one account (or 30 in all) from one address within 5 minutes: 429, with the seconds to wait in `Retry-After`.
 
 ### 3.2 `GET /auth/me`
 ```json
@@ -704,11 +704,11 @@ The incident row (3.6) gains the same seven fields: `ip`, `user`, `host`, `class
 
 ## 6. WebSocket messages that exist today
 
-### `hello`: right after connect
+### `hello`: right after the `auth` message
 ```json
 {"type": "hello", "data": {"username": "analyst", "role": "analyst"}, "server_ts": "2026-10-07T09:14:58.120000+00:00"}
 ```
-An invalid or expired token: the server accepts, then closes with code **4401** (reason "invalid or expired token"). The dashboard signs out.
+No `auth` message within 10 s, or an invalid or expired token: the server closes with code **4401** (reason "invalid or expired token"). The dashboard signs out.
 
 ### `events`: every 250 ms when there are events
 ```json
@@ -732,7 +732,7 @@ An invalid or expired token: the server accepts, then closes with code **4401** 
 ---
 
 ## 7. Connecting and reconnecting (what the dashboard does)
-1. Open the WebSocket and wait for `hello`. Retry a closed socket after 1 s, 2 s, 4 s and so on, up to 10 s. Code 4401 means sign in again.
+1. Open the WebSocket, send `{"type": "auth", "token": "<JWT>"}` and wait for `hello`. Retry a closed socket after 1 s, 2 s, 4 s and so on, up to 10 s. Code 4401 means sign in again.
 2. Fill the screen over REST, in parallel:
    - exists: `GET /events/recent?limit=1000`, `GET /alerts/recent?limit=500`, `GET /kpi?minutes=15`, `GET /kpi/alerts?state=firing`
    - new: `GET /traffic/recent?seconds=300`, `GET /models`, `GET /jobs`, `GET /ops/alerts?state=firing`

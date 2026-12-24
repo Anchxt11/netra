@@ -57,9 +57,10 @@ class Stats:
         self.connected = 0
 
 
-async def client(ws_url: str, until: float, stats: Stats, keep_every: int):
+async def client(ws_url: str, token: str, until: float, stats: Stats, keep_every: int):
     try:
         async with websockets.connect(ws_url, max_size=None, open_timeout=15) as ws:
+            await ws.send(json.dumps({"type": "auth", "token": token}))
             stats.connected += 1
             n = dropped = 0
             while time.time() < until:
@@ -102,12 +103,12 @@ async def main():
     if not user or not password:
         raise SystemExit("Set LOADTEST_USER and LOADTEST_PASSWORD (the analyst account) in the environment.")
     token = http_json(f"{a.api}/auth/login", {"username": user, "password": password})["access_token"]
-    ws_url = a.api.replace("http", "ws", 1) + f"/ws?token={token}"
+    ws_url = a.api.replace("http", "ws", 1) + "/ws"
 
     stats = Stats()
     start = time.time()
     until = start + a.seconds
-    await asyncio.gather(*(client(ws_url, until, stats, a.keep_every) for _ in range(a.clients)))
+    await asyncio.gather(*(client(ws_url, token, until, stats, a.keep_every) for _ in range(a.clients)))
     elapsed = max(1.0, min(time.time(), until) - start)  # not the close handshakes after the window
 
     try:

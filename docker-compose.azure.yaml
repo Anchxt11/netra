@@ -1,8 +1,9 @@
 # The Azure VM deployment (docs/FINAL_PLAN.md section 5, docs/DEPLOY.md). Used on top of the main file:
 #   docker compose -f docker-compose.yaml -f docker-compose.azure.yaml --profile lab up -d --build
-# (or `make azure-up`). It adds Caddy as the one public address and keeps everything else off the
-# internet: only 80 and 443 (Caddy) and 5432 (Postgres, for Power BI) are published on all interfaces,
-# and the Azure network security group opens 5432 to the lead's address only.
+# (or `make azure-up`). It adds Caddy as the one public address: only 80 and 443 are published on all
+# interfaces. Everything else stays on 127.0.0.1, as in the main file, and is reached through Caddy (the
+# API) or an SSH tunnel. Postgres opens for Power BI only with POSTGRES_BIND=0.0.0.0 in .env, together
+# with an Azure network rule for one address (docs/DEPLOY.md).
 services:
 
   # ─── Caddy: HTTPS, the dashboard, /api and /ws on one address ────────────────
@@ -23,13 +24,19 @@ services:
       - caddy-config:/config
     restart: unless-stopped
 
-  # Reachable through Caddy (api) or an SSH tunnel (console, redpanda) only.
+  # No laptop defaults in public: without these in .env, nothing starts.
   api:
-    ports: !override ["127.0.0.1:8000:8000"]
-  console:
-    ports: !override ["127.0.0.1:8080:8080"]
-  redpanda:
-    ports: !override ["127.0.0.1:19092:19092", "127.0.0.1:19644:9644"]
+    environment:
+      DATABASE_URL: postgresql://soc:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/soc
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
+      ANALYST_PASSWORD: ${ANALYST_PASSWORD:?set ANALYST_PASSWORD in .env}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?set CLICKHOUSE_PASSWORD in .env}
+      # Caddy passes on the visitor's address, which the sign-in limit counts by. Only Caddy can reach the API.
+      FORWARDED_ALLOW_IPS: "*"
+  ops:
+    environment:
+      BI_PASSWORD: ${BI_PASSWORD:?set BI_PASSWORD in .env}
 
   # The lab comes back by itself after a VM reboot, like the core services.
   juice-shop: { restart: unless-stopped }

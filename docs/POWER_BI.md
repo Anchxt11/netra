@@ -104,7 +104,9 @@ Select a visual type in the **Visualizations** pane, then drag fields from the *
 On **the laptop running Docker**:
 1. Find its address: in a terminal, run `ipconfig` and note the **IPv4 Address** of the Wi-Fi or Ethernet adapter, for example `192.168.1.23`.
 2. Make sure the network is set to **Private**, not Public (Windows **Settings** > **Network & internet** > your connection > **Network profile type**). Don't do this on a venue or public Wi-Fi: use a phone hotspot or your own router.
-3. Allow Postgres through Windows Firewall. In **PowerShell run as administrator**:
+3. Put `POSTGRES_BIND=0.0.0.0` in the repo's `.env` (create it if needed) and run `make up` again: without it, Postgres answers this laptop only. Take the line out after the demo.
+
+   Then allow Postgres through Windows Firewall. In **PowerShell run as administrator**:
    ```
    New-NetFirewallRule -DisplayName "NETRA Postgres for Power BI" -Direction Inbound -Protocol TCP -LocalPort 5432 -Action Allow -Profile Private
    ```

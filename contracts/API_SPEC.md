@@ -1,6 +1,6 @@
 # SOC Dashboard API: spec for the frontend
 
-Base URL: `http://localhost:8000` · WebSocket: `ws://localhost:8000/ws?token=<JWT>` · Interactive docs: `/docs`
+Base URL: `http://localhost:8000` · WebSocket: `ws://localhost:8000/ws` · Interactive docs: `/docs`
 
 ## Auth
 `POST /auth/login` with `{"username": "...", "password": "..."}` returns
@@ -38,7 +38,7 @@ Dev accounts: `analyst / analyst12345`, `admin / admin12345`. On `401`, go back 
 Poll every 5 s. Colour the tile by `status`.
 
 ## WebSocket
-Connect with `?token=<JWT>`. Invalid or expired token: server closes with code **4401** (re-login).
+Connect, then send `{"type": "auth", "token": "<JWT>"}` as the first message. No message within 10 s, or an invalid or expired token: server closes with code **4401** (re-login).
 Every message is `{"type": ..., "data": ..., "server_ts": "..."}`:
 
 | type | data | when |

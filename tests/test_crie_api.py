@@ -25,8 +25,11 @@ INCIDENT = {"incident_id": "0131", "attack_type": "brute_force", "mitre_techniqu
 
 
 class NoTablePool:
-    async def fetchrow(self, *a):
+    """A database with the analyst's account, and no ml_models table yet."""
+    async def fetchrow(self, query, *a):
         import asyncpg
+        if "FROM users" in query:
+            return {"id": 2, "username": "analyst", "role": "analyst"} if a == (2,) else None
         raise asyncpg.UndefinedTableError("ml_models")
 
 

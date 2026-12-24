@@ -5,7 +5,7 @@ import logging
 import asyncpg
 
 from . import schema
-from .security import hash_password
+from .security import hash_password, verify_password
 from .settings import settings
 
 log = logging.getLogger("db")
@@ -45,16 +45,21 @@ async def close_pool():
 
 
 async def seed_users():
-    """Create a default admin + analyst on first boot (hashing can't be done in init.sql)."""
+    """Create the admin and the analyst on first boot (hashing can't be done in init.sql). On later boots, give
+    them the passwords from the settings, so changing one in .env really replaces the old one."""
     async with get_pool().acquire() as c:
-        if await c.fetchval("SELECT count(*) FROM users") == 0:
-            for name, pw, role in (
-                (settings.admin_username, settings.admin_password, "admin"),
-                (settings.analyst_username, settings.analyst_password, "analyst"),
-            ):
+        empty = await c.fetchval("SELECT count(*) FROM users") == 0
+        for name, pw, role in (
+            (settings.admin_username, settings.admin_password, "admin"),
+            (settings.analyst_username, settings.analyst_password, "analyst"),
+        ):
+            if empty:
                 h = await asyncio.to_thread(hash_password, pw)
-                await c.execute(
-                    "INSERT INTO users (username, password_hash, role) VALUES ($1,$2,$3)",
-                    name, h, role,
-                )
-            log.info("seeded default users")
+                await c.execute("INSERT INTO users (username, password_hash, role) VALUES ($1,$2,$3)", name, h, role)
+                log.info("created the %s account", role)
+                continue
+            old = await c.fetchval("SELECT password_hash FROM users WHERE username = $1", name)
+            if old and not await asyncio.to_thread(verify_password, old, pw):
+                h = await asyncio.to_thread(hash_password, pw)
+                await c.execute("UPDATE users SET password_hash = $2 WHERE username = $1", name, h)
+                log.info("the %s password changed in the settings: updated", role)

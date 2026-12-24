@@ -1,3 +1,6 @@
+import secrets
+
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -18,7 +21,7 @@ class Settings(BaseSettings):
     clickhouse_db: str = "default"
     clickhouse_table: str = "events_enriched"
 
-    jwt_secret: str = "dev-secret-change-me-please-0123456789"
+    jwt_secret: str = ""               # signs the sign-in tokens; empty: a new random one at each start
     jwt_alg: str = "HS256"
     jwt_ttl_minutes: int = 60
 
@@ -31,6 +34,13 @@ class Settings(BaseSettings):
     ws_flush_ms: int = 250             # event batching interval
     ws_max_events_per_push: int = 200  # cap per push; extras are counted in `dropped`
     kpi_interval_seconds: int = 5      # how often the KPI loop reads ClickHouse
+
+    @field_validator("jwt_secret", mode="after")
+    @classmethod
+    def _never_a_known_secret(cls, v: str) -> str:
+        """A default written here would be public, and anyone could sign themselves in as admin with it.
+        With a random one, a restart just asks people to sign in again."""
+        return v or secrets.token_hex(32)
 
 
 settings = Settings()

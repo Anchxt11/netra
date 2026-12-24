@@ -1,0 +1,5 @@
+# These run inside Linux containers. With Windows line endings, scripts don't start and word lists
+# send a stray character with every path, so keep them as they are on every machine.
+*.sh text eol=lf
+lab/attacker/** text eol=lf
+deploy/Caddyfile text eol=lf

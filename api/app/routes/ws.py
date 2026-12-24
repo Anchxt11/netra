@@ -1,27 +1,43 @@
 import asyncio
+import json
 
-from fastapi import APIRouter, Query, WebSocket
+from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
-from ..security import decode_token
+from ..deps import CurrentUser, user_from_token
 from ..util import dumps, now_iso
 from ..ws import manager
 
 router = APIRouter()
 
+AUTH_TIMEOUT_S = 10
+
+
+async def _signed_in(ws: WebSocket) -> CurrentUser | None:
+    """The first message must be {"type": "auth", "token": "<JWT>"}. Not in the address (/ws?token=...):
+    servers and proxies write addresses to their logs, and a token in a log is a way in."""
+    try:
+        msg = json.loads(await asyncio.wait_for(ws.receive_text(), AUTH_TIMEOUT_S))
+        token = msg["token"] if msg["type"] == "auth" else None
+    except (asyncio.TimeoutError, ValueError, KeyError, TypeError):
+        return None
+    return await user_from_token(token)
+
 
 @router.websocket("/ws")
-async def ws_endpoint(ws: WebSocket, token: str | None = Query(default=None)):
+async def ws_endpoint(ws: WebSocket):
     await ws.accept()
     try:
-        claims = decode_token(token or "")
-    except Exception:
+        user = await _signed_in(ws)
+    except WebSocketDisconnect:
+        return
+    if user is None:
         await ws.close(code=4401, reason="invalid or expired token")
         return
 
-    client = manager.add(claims["username"], claims["role"])
+    client = manager.add(user.username, user.role)
     manager.push(client, dumps({
         "type": "hello",
-        "data": {"username": claims["username"], "role": claims["role"]},
+        "data": {"username": user.username, "role": user.role},
         "server_ts": now_iso(),
     }))
 

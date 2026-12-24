@@ -1,4 +1,4 @@
-// The real backend as a DataSource: the WebSocket at /ws?token=… plus a few REST calls.
+// The real backend as a DataSource: the WebSocket at /ws (the token is its first message) plus a few REST calls.
 // Turns the backend's messages ({ type, data, server_ts }) into the dashboard's own (source.ts),
 // so nothing in the UI changes with the source.
 import type { ConnectionStatus, DataSource, Decision, ServerMessage } from "../source";
@@ -213,9 +213,10 @@ export function createBackendSource({ apiUrl, wsUrl, getToken }: Options): DataS
         const token = getToken();
         if (!token) return unauthorized();
         if (!wasOpen) onStatus("connecting"); // a retry stays "closed" (RECONNECTING) until it works
-        const ws = new WebSocket(`${wsUrl}?token=${encodeURIComponent(token)}`);
+        const ws = new WebSocket(wsUrl);
         socket = ws;
         ws.onopen = () => {
+          ws.send(JSON.stringify({ type: "auth", token })); // never in the address: addresses end up in logs
           wasOpen = true;
           attempt = 0;
           health.setConnected(true, now());
