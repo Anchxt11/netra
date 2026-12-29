@@ -45,7 +45,7 @@ services:
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
-        for t in events.raw events.enriched alerts events.lab flows.raw; do
+        for t in events.raw events.enriched alerts events.gateway flows.raw; do
           rpk topic create $$t -p 3 -r 1 -c retention.ms=3600000 -X brokers=redpanda:9092 || true
         done
         rpk topic list -X brokers=redpanda:9092
@@ -184,7 +184,10 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin12345}
       ANALYST_PASSWORD: ${ANALYST_PASSWORD:-analyst12345}
       CORS_ORIGINS: ${CORS_ORIGINS:-*}           # the dashboard's origin when it is public, e.g. https://<host>
+      GATEWAY_KEY: ${GATEWAY_KEY:-}              # empty: a random one, made at the first start, for the gateways here
     ports: ["${API_BIND:-127.0.0.1}:8000:8000"]
+    volumes: ["gateway-key:/run/netra"]
+    networks: [default, gateways]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
       interval: 10s
@@ -254,27 +257,62 @@ services:
   juice-shop:
     image: bkimminich/juice-shop
     profiles: ["lab"]
-    mem_limit: 512m
-    networks: [lab-net]           # no ports: never published; reachable only via nginx
+    mem_limit: 1g                 # 512m ran out after an hour of traffic
+    restart: unless-stopped
+    networks: [lab-net]           # no ports: never published; reachable only through the gateway
 
-  # ─── Lab Profile: nginx reverse proxy / sensor ────────────────────────────────
-  nginx:
-    image: nginx:stable
+  # ─── NETRA's gateway in front of the shop (gateway/, docs/GATEWAY.md) ─────────
+  # Every request to the shop passes through it. It logs them for NETRA, and slows down or blocks the addresses an
+  # analyst approved. It reaches NETRA's API and nothing else of NETRA, and the shop keeps running without NETRA.
+  gateway:
+    build: ./gateway
+    image: netra-gateway
     profiles: ["lab"]
     depends_on: [juice-shop]
-    ports: ["127.0.0.1:8888:80"]   # the shop behind it is full of holes on purpose: never on a network
-    # Writes the lab's 60 MB bulk export (lab/nginx.conf) before starting nginx.
-    command: ["sh", "-c", "mkdir -p /srv/rest/export && head -c 62914560 /dev/urandom > /srv/rest/export/customers.csv && exec nginx -g 'daemon off;'"]
+    env_file: [./sites/juice-shop.env]    # everything about this one site
+    environment: &to-netra
+      NETRA_URL: http://api:8000
+      NETRA_KEY: ${GATEWAY_KEY:-}
+    ports: ["127.0.0.1:8888:80"]          # the shop behind it is full of holes on purpose: never on a network
     volumes:
-      - ./lab/nginx.conf:/etc/nginx/nginx.conf:ro
-      - nginx-logs:/var/log/nginx
-    networks: [lab-net, default]  # default needed for the published port
+      - gateway-key:/run/netra:ro
+      - gateway-logs:/var/log/netra
+      - ./lab/gateway/export.conf:/etc/nginx/site.d/export.conf:ro               # lab only: something to steal
+      - ./lab/gateway/90-export.sh:/docker-entrypoint.d/90-export.sh:ro
+    networks: [lab-net, gateways]
+    restart: unless-stopped                # the site can only be reached through it, so it has to come back by itself
+
+  # ─── A second site: Gitea, an ordinary code-hosting app (docs/GATEWAY.md) ─────
+  # Nothing in NETRA's code knows about it: its settings file is all it took to connect it.
+  forge:
+    image: gitea/gitea:28.5.0
+    profiles: ["site2"]
+    environment:
+      GITEA__security__INSTALL_LOCK: "true"
+      GITEA__service__DISABLE_REGISTRATION: "true"
+      GITEA__server__ROOT_URL: http://localhost:8889/
+    networks: [forge-net]
+    restart: unless-stopped
+
+  gateway-forge:
+    build: ./gateway
+    image: netra-gateway
+    profiles: ["site2"]
+    depends_on: [forge]
+    env_file: [./sites/forge.env]
+    environment: *to-netra
+    ports: ["127.0.0.1:8889:80"]
+    volumes:
+      - gateway-key:/run/netra:ro
+      - gateway-logs:/var/log/netra
+    networks: [forge-net, gateways]
+    restart: unless-stopped
 
   # ─── Lab Profile: Attacker containers (static IPs for IoC list) ──────────────
   attacker:
     build: ./lab/attacker
     profiles: ["lab"]
-    depends_on: [nginx]
+    depends_on: [gateway]
     # Idle by default: the judge's `make attack SCENARIO=...` runs here, from an address the
     # background attacks (attacker2) never use, so it opens its own incident.
     command: ${ATTACKER_COMMAND:-sleep infinity}
@@ -284,7 +322,7 @@ services:
   attacker2:
     build: ./lab/attacker
     profiles: ["lab"]
-    depends_on: [nginx]
+    depends_on: [gateway]
     command: ${ATTACKER2_COMMAND:-python3 /usr/local/bin/auto_attack}  # background attacks by default; make auto-off / auto-on
     # The script is mounted, so pace changes need only `make auto-on`, not an image rebuild.
     volumes:
@@ -296,50 +334,43 @@ services:
     networks:
       lab-net: { ipv4_address: 172.30.0.11 }  # second IP for distributed credential stuffing
 
-  # ─── Lab Profile: Benign User (Normal background activity) ───────────────────
+  # ─── Lab Profile: Ordinary visitors (normal background activity) ──────────────
+  # Shoppers, customers, a phone app, a price feed and an uptime check, each from an address of their own
+  # (172.30.0.100 to .249). The web model learned what normal looks like from the same script (ml/web/record.py).
   benign-user:
-    image: curlimages/curl:latest
+    build: ./lab/visitors
     profiles: ["lab"]
-    depends_on: [nginx]
+    depends_on: [gateway]
+    cap_add: [NET_ADMIN]          # only to add those addresses, on the lab's internal network
+    environment:
+      VISITORS: ${VISITORS:-8}       # how many at the same time
+      UNUSUAL: ${UNUSUAL:-0}         # share of unusual but harmless visitors (lab/visitors/visitors.py), 0 to 1
     networks:
-      lab-net: { ipv4_address: 172.30.0.20 }  # Normal IP (normalizer treats as US)
-    command: >
-      /bin/sh -c '
-        while true; do
-          for path in "/" "/api/Products" "/rest/languages" "/assets/public/favicon.ico" "/api/Challenges"; do
-            curl -s -o /dev/null "http://nginx$$path"
-            sleep $$(awk "BEGIN{srand(); print 0.33+rand()*0.67}")
-          done
-        done
-      '
+      lab-net: { ipv4_address: 172.30.0.100 }
 
-  # ─── Lab Profile: Vector log shipper ─────────────────────────────────────────
+  # ─── Vector: the gateways' request lines → events.gateway ─────────────────────
   vector:
     image: timberio/vector:latest-alpine
-    profiles: ["lab"]
+    profiles: ["lab", "site2"]
     depends_on:
-      nginx:
-        condition: service_started
       topic-init:
         condition: service_completed_successfully
     volumes:
-      - ./lab/vector.yaml:/etc/vector/vector.yaml:ro
-      - nginx-logs:/logs/nginx:ro
-      - vector-data:/var/lib/vector        # the disk buffer (lab/vector.yaml), kept across restarts
+      - ./gateway/vector.yaml:/etc/vector/vector.yaml:ro
+      - gateway-logs:/logs:ro
+      - vector-data:/var/lib/vector        # the disk buffer (gateway/vector.yaml), kept across restarts
     networks: [default]
+    restart: unless-stopped
 
-  # ─── Lab Profile: Normalizer (events.lab → events.raw) ──────────────────────
-  lab-normalizer:
-    build: ./lab/normalizer
-    profiles: ["lab"]
+  # ─── Normaliser: events.gateway → events.raw, the same for every site ─────────
+  normalizer:
+    build: ./normalizer
+    profiles: ["lab", "site2"]
     depends_on:
       topic-init:
         condition: service_completed_successfully
     environment:
       KAFKA_BOOTSTRAP: redpanda:9092
-      LAB_TOPIC: events.lab
-      RAW_TOPIC: events.raw
-      NORMALIZER_GROUP_ID: netra-lab-normalizer
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     restart: unless-stopped
 
@@ -365,10 +396,16 @@ volumes:
   redpanda-data:
   clickhouse-data:
   pgdata:
-  nginx-logs:
+  gateway-logs:
+  gateway-key:                   # the random key the API and the gateways on this machine share
   vector-data:
 
 networks:
+  gateways:                      # gateways and the API only: a gateway can't reach the databases or Redpanda
+  forge-net:
+    internal: true
+    ipam:
+      config: [{ subnet: 172.31.0.0/24 }]
   lab-net:
     internal: true               # Juice Shop and attackers have no outside access
     ipam:

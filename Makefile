@@ -6,7 +6,7 @@ VENV     := .venv/bin
 
 .PHONY: help up sim lab replay down restart logs logs-processor logs-generator \
         build test lint topics lag status clean lab-down lab-logs attack auto-on auto-off loadtest \
-        azure-up azure-ps azure-logs azure-down
+        azure-up azure-ps azure-logs azure-down site2 gateway-logs gateway-check
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
@@ -22,17 +22,20 @@ sim: ## Start full stack including the traffic generator
 
 REPLAY   := --profile replay
 
-lab: ## Start lab profile (Juice Shop + nginx + attackers + Vector + normalizer)
+lab: ## Start the lab: a vulnerable shop behind NETRA's gateway, two attackers and ordinary visitors
 	$(COMPOSE) $(LAB) up -d --build
 
 replay: ## Start replay profile (flow-replay: held-out flows → flows.raw)
 	$(COMPOSE) $(REPLAY) up -d --build
 
+site2: ## Start a second, different site behind a gateway of its own (Gitea, http://localhost:8889)
+	$(COMPOSE) --profile site2 up -d --build
+
 lab-full: ## Start both sim and lab profiles together
 	$(COMPOSE) $(PROFILE) $(LAB) up -d --build
 
 down: ## Stop and remove all containers
-	$(COMPOSE) $(PROFILE) $(LAB) down
+	$(COMPOSE) $(PROFILE) $(LAB) --profile site2 down
 
 restart: down sim ## Rebuild and restart everything
 
@@ -94,7 +97,7 @@ test-quick: ## Run tests without verbose output
 # ─── Utilities ────────────────────────────────────────────────────────────────
 
 clean: ## Remove volumes, caches, and stopped containers
-	$(COMPOSE) $(PROFILE) $(LAB) down -v --remove-orphans
+	$(COMPOSE) $(PROFILE) $(LAB) --profile site2 down -v --remove-orphans
 	find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
 	rm -rf .pytest_cache htmlcov .coverage
 
@@ -114,8 +117,11 @@ lab-down: ## Stop lab profile containers only
 lab-logs: ## Tail lab container logs
 	$(COMPOSE) $(LAB) logs -f --tail 50
 
-lab-nginx-logs: ## Tail raw nginx JSON log (real data view)
-	$(COMPOSE) $(LAB) logs -f nginx
+gateway-logs: ## Follow what the gateway sends NETRA: one line per request
+	$(COMPOSE) $(LAB) exec gateway sh -c 'tail -F /var/log/netra/*.json'
+
+gateway-check: ## Check the gateway's promises on the running lab (docs/GATEWAY.md)
+	python3 tools/gateway/live_check.py
 
 lab-status: ## Show lab container status
 	$(COMPOSE) $(LAB) ps
@@ -135,8 +141,8 @@ attack-full: ## Run all core attack scenarios in sequence
 attack-evasion: ## Run all evasion (ML test) scenarios in sequence
 	docker compose exec attacker attack-runner evasion_full
 
-consume-lab: ## Consume live events from events.lab (Ctrl+C to stop)
-	docker exec redpanda rpk topic consume events.lab --offset end -f json
+consume-gateway: ## Consume live lines from events.gateway (Ctrl+C to stop)
+	docker exec redpanda rpk topic consume events.gateway --offset end -f json
 
 # ─── Azure VM (docs/DEPLOY.md) ────────────────────────────────────────────────
 AZURE := docker compose -f docker-compose.yaml -f docker-compose.azure.yaml --profile lab

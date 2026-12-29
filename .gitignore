@@ -60,3 +60,9 @@ powerbi_exports/
 
 # nested copy of the repo (was a gitlink)
 netra/
+
+# A company's own settings file can hold its gateway key. Only these three belong to the repo.
+sites/*.env
+!sites/example.env
+!sites/juice-shop.env
+!sites/forge.env

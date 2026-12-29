@@ -1,0 +1,114 @@
+# One site, written from its settings when the gateway starts (10-settings.sh, sites/*.env).
+
+# 1. Who is asking. With a CDN or load balancer already in front of the site, every request seems to come from
+#    that. The visitor's own address is in X-Forwarded-For, and only the proxies listed here are believed about it.
+include /etc/nginx/netra/trusted-proxies.conf;
+real_ip_header X-Forwarded-For;
+real_ip_recursive on;
+
+# 2. What was approved for that address. The site's own never-touch list always wins, whatever NETRA says.
+geo $netra_never {
+  default 0;
+  include /etc/nginx/netra/never-touch.conf;
+}
+js_set $netra_approved netra.approved;
+map "$netra_never $netra_approved" $netra_fix {
+  default "";
+  "0 slow" slow;
+  "0 block" block;
+}
+
+# 3. Slow down: nginx's own rate limit. Only an address with this fix has a key, and an empty key is not counted.
+map $netra_fix $netra_slow_key {
+  default "";
+  slow $binary_remote_addr;
+}
+limit_req_zone $netra_slow_key zone=slow:1m rate=${SLOW_RATE};
+
+# 4. What NETRA reads: one line per request that reached the site. No request body, so no passwords: a sign-in
+#    gives its account name and whether it worked. Requests stopped here are counted, not sent (netra.js).
+js_set $netra_sign_in netra.signIn;
+js_set $netra_account netra.account;
+js_set $netra_uri netra.uri;
+js_var $netra_stopped 0;
+map $netra_stopped $netra_passed {
+  default 0;
+  0 1;
+}
+log_format netra escape=json
+  '{"site":"${SITE}","ts":"$msec","ip":"$remote_addr","method":"$request_method","uri":"$netra_uri",'
+  '"status":$status,"bytes":$body_bytes_sent,"rt":$request_time,"ua":"$http_user_agent",'
+  '"sign_in":"$netra_sign_in","account":"$netra_account"}';
+
+map $http_upgrade $netra_connection {
+  default upgrade;
+  "" "";
+}
+map $http_x_forwarded_proto $netra_scheme {
+  default $scheme;
+  https https;
+}
+
+server {
+  listen 80 default_server;
+
+  # No buffer= option: buffering would delay events and make NETRA look slower than it is.
+  access_log /var/log/netra/netra-${SITE}.json netra if=$netra_passed;
+
+  # Addresses are looked up while running, so the gateway starts even when the site is down, and follows it when
+  # its address changes.
+  resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
+
+  client_max_body_size 0;          # the site decides what it accepts, as it did before
+  client_body_buffer_size 64k;     # a sign-in has to fit in memory for its account name to be read
+
+  # The two fixes.
+  error_page 460 = @blocked;       # "=": the visitor sees the answer given there (403 or 429), not these codes
+  error_page 461 = @slowed;
+  if ($netra_fix = block) {
+    return 460;
+  }
+  limit_req zone=slow burst=30 nodelay;
+  limit_req_status 461;
+  limit_req_log_level info;        # not one line per refused request: a flood would fill the disk
+
+  location @blocked {
+    js_content netra.blocked;
+  }
+  location @slowed {
+    js_content netra.slowed;
+  }
+
+  location / {
+    set $netra_site ${SITE_ADDRESS};
+    proxy_pass $netra_site;
+    proxy_http_version 1.1;
+    proxy_ssl_server_name on;
+    proxy_read_timeout 300s;
+    proxy_max_temp_file_size 0;                         # large answers go straight on: nothing of the site is kept on disk
+    proxy_set_header Host $http_host;
+    proxy_set_header Upgrade $http_upgrade;             # WebSockets keep working
+    proxy_set_header Connection $netra_connection;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $remote_addr;      # one address the gateway checked, not what a visitor claims
+    proxy_set_header X-Forwarded-Proto $netra_scheme;
+  }
+
+  include /etc/nginx/site.d/*.conf;                     # a site's own extra nginx lines, if it has any
+}
+
+# Inside the container only: the health check, and the timer that talks to NETRA.
+server {
+  listen 127.0.0.1:8099;
+  access_log off;
+  resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
+  js_fetch_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+  js_fetch_timeout 1900ms;
+
+  location = /health {
+    js_content netra.health;
+  }
+  location @netra {
+    js_periodic netra.sync interval=${NETRA_EVERY};
+  }
+}

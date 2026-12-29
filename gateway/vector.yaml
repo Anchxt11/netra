@@ -1,0 +1,24 @@
+# Sends the gateways' request lines to NETRA as they are, one message per line. It reads every gateway on this
+# machine, so a new site needs nothing here (docs/GATEWAY.md).
+sources:
+  gateways:
+    type: file
+    include: ["/logs/netra-*.json"]
+    read_from: end                         # at the first start: only what happens from now on
+    fingerprint:
+      strategy: device_and_inode           # keeps its place when a gateway starts a new file
+
+sinks:
+  netra:
+    type: kafka
+    inputs: [gateways]
+    bootstrap_servers: redpanda:9092
+    topic: events.gateway
+    encoding:
+      codec: text                          # the line itself
+    batch:
+      timeout_secs: 0.1                    # about 100 ms, to keep events fresh
+    buffer:                                # on disk, not in memory: a restart or a slow Redpanda must not drop lines
+      type: disk
+      max_size: 536870912                  # 512 MiB; Vector's minimum for a disk buffer is 268435488 bytes
+      when_full: block

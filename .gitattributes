@@ -3,3 +3,7 @@
 *.sh text eol=lf
 lab/attacker/** text eol=lf
 deploy/Caddyfile text eol=lf
+# Mounted or copied into Linux containers too: settings files, nginx and gateway files.
+gateway/** text eol=lf
+lab/gateway/** text eol=lf
+sites/*.env text eol=lf

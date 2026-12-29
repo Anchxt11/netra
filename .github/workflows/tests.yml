@@ -55,7 +55,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: On a laptop
-        run: docker compose --profile lab --profile sim --profile replay config --quiet
+        run: docker compose --profile lab --profile sim --profile replay --profile site2 config --quiet
       - name: In public, with stand-in secrets
         env:
           NETRA_HOST: test.example

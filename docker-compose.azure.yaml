@@ -38,13 +38,10 @@ services:
     environment:
       BI_PASSWORD: ${BI_PASSWORD:?set BI_PASSWORD in .env}
 
-  # The lab comes back by itself after a VM reboot, like the core services.
-  juice-shop: { restart: unless-stopped }
-  nginx: { restart: unless-stopped }
+  # The lab's visitors and attackers come back by themselves after a VM reboot too, like everything else.
   attacker: { restart: unless-stopped }
   attacker2: { restart: unless-stopped }
   benign-user: { restart: unless-stopped }
-  vector: { restart: unless-stopped }
 
 volumes:
   caddy-data:
