@@ -1,7 +1,8 @@
 // Normal traffic for the simulated feed's live monitor: the everyday requests around the attacks.
 import type { AttackType, FeedEvent } from "./types";
 import type { Rng } from "./rng";
-import { HOSTS, USERS, randomIp, type Ctx } from "./catalog";
+import { HOSTS, UNUSUAL, USERS, randomIp, type Ctx } from "./catalog";
+import { isAiCode } from "../lib/ai";
 
 const PATHS = ["/", "/products/41", "/products/208", "/search?q=lamp", "/search?q=desk", "/account", "/cart", "/static/app.js", "/img/p12.jpg", "/api/orders?page=2", "/contact"];
 
@@ -31,9 +32,9 @@ export function attackEvent(type: AttackType, ctx: Ctx, ruleId: string, ts: numb
     admin_abuse: `${ctx.user} ran ${ctx.command}`,
     http_flood: `GET / · 503 on ${HOSTS[0]}`,
     ssrf: "GET /profile?url=http://169.254.169.254/ · 200",
-    unusual_activity: "unusual network flow",
+    unusual_activity: UNUSUAL[ctx.unusual].request,
   };
-  const ai = ruleId.startsWith("ATDE");
+  const ai = isAiCode(ruleId);
   return {
     id: id(),
     ts: new Date(ts).toISOString(),

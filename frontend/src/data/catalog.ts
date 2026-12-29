@@ -49,6 +49,7 @@ export interface Ctx {
   errorPct: number;
   uniquePaths: number;
   loginTime: string;
+  unusual: number; // which of UNUSUAL this is, when the AI is alone
 }
 
 interface RuleDef {
@@ -285,7 +286,17 @@ export const SCENARIOS: Record<AttackType, ScenarioDef> = {
   },
 };
 
-/** The attacks the simulated feed plays. "Unusual activity" (a real model) and SSRF (a lab rule) only come from the live backend. */
+/**
+ * What the web visitor model says when no rule fires: its own words about three attacks in the lab on 29 December 2026
+ * (guessed discount codes, one fake account after another, a disguised SQL injection), and what the feed shows of them.
+ */
+export const UNUSUAL = [
+  { standsOut: "91% of requests to parts normal visitors rarely open, 91% of requests refused, 100% of requests sending data", request: "PUT /cart/coupon/7HK2M9QX4T · 404" },
+  { standsOut: "100% of requests sending data, 100% of requests on one page", request: "POST /account/new · 201" },
+  { standsOut: "100% of requests on one page, 8 code-like characters in one web address, 2 different browsers or programs", request: "GET /search?q=1%27+uni%6fn+sel%65ct · 500" },
+];
+
+/** The attacks the simulated feed plays by name. "Unusual activity" comes when the AI is alone (mockEngine), SSRF (a lab rule) only live. */
 export const ATTACK_TYPES = (Object.keys(SCENARIOS) as AttackType[]).filter((t) => t !== "unusual_activity" && t !== "ssrf");
 
 export const BENIGN = {

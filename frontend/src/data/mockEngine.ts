@@ -16,11 +16,14 @@ import {
   RULES,
   SCENARIOS,
   SENSITIVE_PATHS,
+  UNUSUAL,
   USERS,
   randomIp,
   type Ctx,
 } from "./catalog";
 import { CREDENTIAL_STUFFING, FEED_FAILURE, FLASH_CROWD, type ScenarioName } from "./scenarios/demo";
+import { AI_WEB } from "./backend/rules";
+import { isAiCode } from "../lib/ai";
 import { assessRisk, type Tier } from "../lib/rank";
 import { remainingShare } from "../lib/heat";
 
@@ -99,7 +102,7 @@ class MockEngine {
       { type: "brute_force", strength: "medium", ageFrac: 0.6, ai: "none" },
       { type: "admin_abuse", strength: "medium", ageFrac: 0.2, ai: "mixed" },
       { type: "web_scan", strength: "weak", ageFrac: 0.4, ai: "none" },
-      { type: "account_takeover", strength: "weak", ageFrac: 0.15, ai: "only" },
+      { type: "unusual_activity", strength: "weak", ageFrac: 0.15, ai: "only" },
     ];
     for (const s of seeds) this.spawn(now, s);
 
@@ -390,13 +393,14 @@ class MockEngine {
   private spawn(now: number, opts: { type?: AttackType; strength?: Strength; ageFrac?: number; ai?: AiMode } = {}) {
     const r = this.r;
     const strength = opts.strength ?? this.chooseStrength(now);
-    const type =
+    const known =
       opts.type ??
       (strength === "strong"
         ? r.pick(ATTACK_TYPES.filter((t) => SCENARIOS[t].severity >= 4))
         : r.pick(ATTACK_TYPES));
-    const scen = SCENARIOS[type];
     const ai: AiMode = opts.ai ?? (strength !== "strong" && r.chance(0.12) ? "only" : r.chance(0.35) ? "mixed" : "none");
+    const type = ai === "only" ? "unusual_activity" : known; // the AI alone says that it's unusual, not what it is
+    const scen = SCENARIOS[type];
 
     const windowMs = scen.windowMin * 60_000;
     const age = (opts.ageFrac ?? 0) * windowMs;
@@ -454,7 +458,7 @@ class MockEngine {
 
   private planSignals(type: AttackType, strength: Strength, ai: AiMode): string[] {
     const r = this.r;
-    if (ai === "only") return strength === "weak" ? ["ATDE"] : ["ATDE", "ATDE-CLASS"];
+    if (ai === "only") return ["WEB"];
     const path = SCENARIOS[type].path;
     const count = strength === "weak" ? 1 : strength === "medium" ? Math.min(path.length, r.int(2, 3)) : path.length;
     const plan = path.slice(0, count);
@@ -476,14 +480,14 @@ class MockEngine {
     if (ruleId === "ATDE") {
       sentence = `AI engine: this ${scen.aiPattern} pattern is unusual (score 0.${this.r.int(66, 93)})`;
       points = AI_POINTS;
-    } else if (ruleId === "ATDE-CLASS") {
-      sentence = `AI engine: most likely ${scen.name.toLowerCase()} (probability 0.${this.r.int(62, 88)})`;
-      points = AI_POINTS;
+    } else if (ruleId === "WEB") {
+      sentence = `AI engine: doesn't behave like the site's ordinary visitors. What stands out: ${UNUSUAL[live.ctx.unusual].standsOut}`;
+      points = AI_WEB.points;
     } else {
       sentence = RULES[ruleId].sentence(live.ctx);
       points = RULES[ruleId].points ?? 20;
     }
-    this.addSignal(inc, ruleId.startsWith("ATDE") ? "ATDE" : ruleId, sentence, points, ts);
+    this.addSignal(inc, ruleId, sentence, points, ts);
     this.pendingFeed.push(attackEvent(inc.attackType, live.ctx, ruleId, ts));
 
     // Escalations the rules document calls out.
@@ -509,8 +513,8 @@ class MockEngine {
     };
     inc.signals.push(signal);
     inc.attentionScore = score;
-    const hasAi = inc.signals.some((s) => s.ruleId === "ATDE");
-    const hasRule = inc.signals.some((s) => s.ruleId !== "ATDE");
+    const hasAi = inc.signals.some((s) => isAiCode(s.ruleId));
+    const hasRule = inc.signals.some((s) => !isAiCode(s.ruleId));
     inc.detectedBy = hasAi && hasRule ? "both" : hasAi ? "ai" : "rule";
   }
 
@@ -553,7 +557,7 @@ class MockEngine {
       user: type === "admin_abuse" ? "admin" : r.pick(USERS),
       ip: ips[0],
       ips,
-      host: type === "web_scan" || type === "http_flood" ? r.pick(["web-01", "web-02"]) : type === "data_exfiltration" || type === "admin_abuse" ? "db-01" : "auth-01",
+      host: type === "web_scan" || type === "http_flood" || type === "unusual_activity" ? r.pick(["web-01", "web-02"]) : type === "data_exfiltration" || type === "admin_abuse" ? "db-01" : "auth-01",
       failures: r.int(12, 48),
       accounts: r.int(21, 60),
       path: r.pick(SENSITIVE_PATHS),
@@ -568,6 +572,7 @@ class MockEngine {
       errorPct: r.int(71, 96),
       uniquePaths: r.int(31, 140),
       loginTime: `${pad(r.int(0, 4))}:${pad(r.int(0, 59))}`,
+      unusual: this.nextNumber % UNUSUAL.length,
     };
   }
 
@@ -580,6 +585,7 @@ class MockEngine {
       case "account_takeover":
         return { users: [c.user], ips: [c.ip], hosts: ["auth-01", "web-01"] };
       case "web_scan":
+      case "unusual_activity":
       case "ssrf": // never simulated (ATTACK_TYPES leaves it out)
         return { users: [], ips: [c.ip], hosts: [c.host] };
       case "data_exfiltration":
@@ -588,8 +594,6 @@ class MockEngine {
         return { users: ["admin"], ips: [c.ip], hosts: ["db-01"] };
       case "http_flood":
         return { users: [], ips: c.ips, hosts: ["web-01", "web-02"] };
-      case "unusual_activity": // never simulated (ATTACK_TYPES leaves it out)
-        return { users: [], ips: [c.ip], hosts: [] };
     }
   }
 
@@ -650,6 +654,7 @@ class MockEngine {
       judgedNormalToday: 1, // the flash crowd added on start
       models: [
         { name: "ATDE", version: "example", trainedAt: null, status: "ready" },
+        { name: "WEB", version: "example", trainedAt: null, status: "ready" },
         { name: "CRIE", version: "example", trainedAt: null, status: "ready" },
       ],
       retraining: { lastRun: iso(lastRun), nextRun: iso(lastRun + 86_400_000), status: "scheduled" },
