@@ -1,10 +1,11 @@
-"""ml-scorer service (build plan B2): Redpanda in, model alerts out, every score into ClickHouse.
+"""ml-scorer service: Redpanda in, model alerts out, every score into ClickHouse.
 
     python -m ml_scorer.main
 
 Reads INPUT_TOPICS (default events.enriched and flows.raw) in 1 s micro-batches, scores the rows
-model 1 can read (ml_scorer/core.py), sends model alerts to `alerts` (contracts/LIVE_API.md 5.1),
-writes every score to ClickHouse `ml_scores`, and keeps a heartbeat row in Postgres `ml_models`
+model 1 can read (ml_scorer/core.py: firewall and network logs) and the visitors the web model can
+(ml_scorer/web.py: the site it was trained on), sends model alerts to `alerts` (contracts/LIVE_API.md 5.1), writes
+every score to ClickHouse `ml_scores`, and keeps a heartbeat row per model in Postgres `ml_models`
 that the API serves as GET /models and the `models` message, and that the ops health watch checks.
 """
 import base64
@@ -19,7 +20,9 @@ from pathlib import Path
 from confluent_kafka import Consumer, Producer, TopicPartition
 
 from ml.atde.predict import ATDE
+from ml.web.model import WebModel
 from .core import Scorer, utc_iso
+from .web import WebScorer
 
 BOOTSTRAP = os.getenv("KAFKA_BOOTSTRAP", "redpanda:9092")
 TOPICS = [t.strip() for t in os.getenv("INPUT_TOPICS", "events.enriched,flows.raw").split(",") if t.strip()]
@@ -95,8 +98,23 @@ def metrics_summary(bundle: Path) -> dict | None:
             "per_class": None, "xgboost": m.get("xgboost")}
 
 
+def web_metrics(bundle: Path) -> dict | None:
+    """The web model's own test results (ml/web/train.py), in the same shape. It has no fixed precision: that depends
+    on how many attacks there are among the visits."""
+    try:
+        m = json.loads((bundle / "metrics.json").read_text(encoding="utf-8"))
+        r = m["contenders"][m["model"]]
+    except (OSError, ValueError, KeyError):
+        return None
+    return {"source": "model-export", "split": "attacks built to slip past the rules, never trained on",
+            "rows": r["evasion attacks"]["of"], "precision": None, "recall": r["evasion attacks"]["share"], "f1": None,
+            "pr_auc": None, "per_class": None, "false_alarms": r["new ordinary visits"]["share"]}
+
+
 class Heartbeat:
-    def __init__(self, atde: ATDE):
+    def __init__(self, models: list[dict]):
+        """models: one {name, model_id, version, trained_at, metrics, totals, waiting} each; `totals` is the scorer's own
+        counter, `waiting` what to say until it has scored something. A model that didn't load has no totals."""
         import psycopg
         from psycopg.types.json import Jsonb
         self.Jsonb = Jsonb
@@ -108,26 +126,47 @@ class Heartbeat:
                 log.warning("postgres not ready (%s)", e)
                 time.sleep(2)
         self.conn.execute(MODELS_SQL)
-        self.atde = atde
+        self.models = models
         self.loaded_at = utc_iso()
-        self.last, self.last_totals = 0.0, dict(scored=0, not_scorable=0)
+        self.last, self.before = 0.0, {}
 
-    def beat(self, totals: dict, now: float):
+    def beat(self, now: float):
         if now - self.last < HEARTBEAT_EVERY_S:
             return
         span = max(1e-6, now - self.last) if self.last else HEARTBEAT_EVERY_S
-        rate = {k: round((totals[k] - self.last_totals[k]) / span, 2) for k in ("scored", "not_scorable")}
-        self.last, self.last_totals = now, dict(totals)
-        detail = None if totals["scored"] else "Running; no flow records received yet (docs/ML_INTEGRATION.md)."
+        self.last = now
+        for m in self.models:
+            self._beat(m, span)
+        HEARTBEAT_FILE.touch()
+
+    def _beat(self, m: dict, span: float):
+        totals = m["totals"] or {"scored": 0, "not_scorable": 0}
+        before = self.before.get(m["name"], {"scored": 0, "not_scorable": 0})
+        rate = {k: round((totals[k] - before[k]) / span, 2) for k in ("scored", "not_scorable")}
+        self.before[m["name"]] = dict(totals)
+        detail = None if totals["scored"] else m["waiting"]
         self.conn.execute(
             "INSERT INTO ml_models (name, model_id, version, trained_at, loaded_at, last_heartbeat_at, detail, metrics, "
-            "scored_per_sec, not_scorable_per_sec) VALUES ('ATDE', %s, %s, NULL, %s, now(), %s, %s, %s, %s) "
+            "scored_per_sec, not_scorable_per_sec) VALUES (%s, %s, %s, %s, %s, now(), %s, %s, %s, %s) "
             "ON CONFLICT (name) DO UPDATE SET model_id = EXCLUDED.model_id, version = EXCLUDED.version, "
-            "loaded_at = EXCLUDED.loaded_at, last_heartbeat_at = now(), detail = EXCLUDED.detail, metrics = EXCLUDED.metrics, "
+            "trained_at = EXCLUDED.trained_at, loaded_at = EXCLUDED.loaded_at, last_heartbeat_at = now(), detail = EXCLUDED.detail, metrics = EXCLUDED.metrics, "
             "scored_per_sec = EXCLUDED.scored_per_sec, not_scorable_per_sec = EXCLUDED.not_scorable_per_sec",
-            (self.atde.model_id, self.atde.version, self.loaded_at, detail, self.Jsonb(metrics_summary(self.atde.bundle)),
-             rate["scored"], rate["not_scorable"]))
-        HEARTBEAT_FILE.touch()
+            (m["name"], m["model_id"], m["version"], m["trained_at"], self.loaded_at if m["totals"] else None, detail,
+             self.Jsonb(m["metrics"]), rate["scored"], rate["not_scorable"]))
+
+
+def load_web() -> tuple[WebScorer | None, dict]:
+    """The web model and its heartbeat entry. If it can't load, model 1 keeps running and the dashboard says why."""
+    try:
+        model = WebModel()
+        web = WebScorer(model)
+        return web, {"name": "WEB", "model_id": model.model_id, "version": model.version, "trained_at": model.info["trained_at"],
+                     "metrics": web_metrics(model.bundle), "totals": web.totals,
+                     "waiting": f"Running; no visits to {model.site} yet."}
+    except Exception as e:
+        log.exception("the web model could not be loaded")
+        return None, {"name": "WEB", "model_id": None, "version": None, "trained_at": None, "metrics": None, "totals": None,
+                      "waiting": f"Could not be loaded: {e}"[:300]}
 
 
 def main():
@@ -138,12 +177,15 @@ def main():
     # Tables made before the replay `source` field existed get the column too: ClickHouse refuses
     # rows with unknown fields, so without it the first replay batch would fail.
     clickhouse("ALTER TABLE netra.ml_scores ADD COLUMN IF NOT EXISTS source LowCardinality(String) DEFAULT ''")
-    beat = Heartbeat(atde)
+    web, web_entry = load_web()
+    beat = Heartbeat([{"name": "ATDE", "model_id": atde.model_id, "version": atde.version, "trained_at": None,
+                       "metrics": metrics_summary(atde.bundle), "totals": scorer.totals,
+                       "waiting": "Running; no flow records received yet (docs/ML_INTEGRATION.md)."}, web_entry])
     consumer = Consumer({"bootstrap.servers": BOOTSTRAP, "group.id": GROUP, "auto.offset.reset": "latest",
                          "enable.auto.commit": False, "allow.auto.create.topics": True})
     producer = Producer({"bootstrap.servers": BOOTSTRAP})
     consumer.subscribe(TOPICS)
-    log.info("scoring %s with %s (1 s micro-batches)", ", ".join(TOPICS), atde.model_id)
+    log.info("scoring %s with %s (1 s micro-batches)", ", ".join(TOPICS), " and ".join(filter(None, (atde.model_id, web_entry["model_id"]))))
     try:
         while True:
             msgs = consumer.consume(num_messages=BATCH_MAX, timeout=BATCH_S)
@@ -159,6 +201,9 @@ def main():
                 last[(m.topic(), m.partition())] = m
             if rows:
                 alerts, scores = scorer.batch(rows, now)
+                if web:
+                    web_alerts, web_scores = web.batch(rows, now)
+                    alerts, scores = alerts + web_alerts, scores + web_scores
                 if scores:
                     clickhouse("INSERT INTO netra.ml_scores FORMAT JSONEachRow",
                                "\n".join(json.dumps(s) for s in scores).encode())
@@ -168,7 +213,7 @@ def main():
                     raise RuntimeError("alerts not delivered; not committing")
             if last:
                 consumer.commit(offsets=[TopicPartition(t, p, m.offset() + 1) for (t, p), m in last.items()], asynchronous=False)
-            beat.beat(scorer.totals, now)
+            beat.beat(now)
     finally:
         consumer.close()
 
