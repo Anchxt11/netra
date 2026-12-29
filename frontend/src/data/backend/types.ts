@@ -84,7 +84,31 @@ export type BackendMessage =
   | { type: "ops_alert"; data: OpsAlertWire; server_ts: string }
   | { type: "kpi_alert"; data: KpiAlertWire; server_ts: string }
   | { type: "models"; data: ModelWire[]; server_ts: string }
+  | { type: "gateway"; data: GatewayWire; server_ts: string }
   | { type: "pong"; server_ts: string };
+
+/** One fix at a gateway (contracts/LIVE_API.md 4.8). */
+export interface GatewayFixWire {
+  id: number;
+  site: string;
+  address: string;
+  action: "slow" | "block";
+  incident_id: number | null;
+  suggested_by: string | null;
+  approved_by: string;
+  approved_at: string;
+  expires_at: string;
+  in_force_at: string | null;
+  ended_at: string | null;
+  ended_by: string | null;
+  stopped: number;
+}
+
+/** `gateway` and GET /gateway */
+export interface GatewayWire {
+  sites: { site: string; version: string; never_touch: string[]; slow_rate: string | null; last_seen_at: string; status: "connected" | "offline" }[];
+  fixes: GatewayFixWire[];
+}
 
 /** A row of job_runs (`job_runs` message, GET /jobs/runs). */
 export interface JobRunWire {

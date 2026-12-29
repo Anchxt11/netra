@@ -303,6 +303,7 @@ Top-level `"source"`: `"model-export"` for real output, `"example"` for placehol
 - Emits the same envelope messages as the real socket, on timers, with a deterministic seed.
 - Generates events and incidents in the real schema: hosts `web-01`, `web-02`, `auth-01`, `db-01`; users like `maria.silva`, `j.okafor`, `admin`, `svc_backup`; paths from the rules document's sensitive-path list; user agents including `sqlmap/1.7.2#stable` for scans; IPs from documentation ranges 203.0.113.x, 198.51.100.x, 192.0.2.x.
 - Background: a new incident every 6 to 15 s from the 7 scenarios, 6 to 10 open at once, risk and tiers recomputed every second, spread so each tier has entries. One benign anomaly every few minutes.
+- Gateway: `web-01`, `web-02` and `auth-01` have one (`src/data/mockGateway.ts`), `db-01` doesn't, so its incidents only get advice. An approved fix is in force after about 2 s, counts stopped requests for a few minutes, and ends after an hour or on Undo.
 - Health: 180 to 260 events/s, freshness p95 between 900 and 2400 ms, rule/AI split around 70/30. `detectionsPerMin` holds 30 entries (1 to 4 rule and 0 to 2 AI detections per minute), shifted once a minute.
 
 ## Scripted demo scenarios (`?demo=1`)

@@ -3,6 +3,9 @@
 import type {
   BenignAnomaly,
   FeedEvent,
+  GatewayEffect,
+  GatewayFix,
+  GatewayState,
   Incident,
   KpiAlert,
   KpiName,
@@ -33,6 +36,8 @@ export type ServerMessage =
   | { type: "kpi_history"; payload: KpiPoint[] }
   /** A KPI alert opened, changed level or cleared (contracts/LIVE_API.md 4.2). */
   | { type: "kpi_alert"; payload: KpiAlert }
+  /** The gateways and the fixes they carry out, whole, whenever something changed (contracts/LIVE_API.md 4.8). */
+  | { type: "gateway"; payload: GatewayState }
   | { type: "hello"; payload: { serverTime: string } };
 
 /** Frontend to backend: an analyst approved or rejected a recommended fix. */
@@ -40,6 +45,8 @@ export interface Decision {
   incidentId: string;
   actionId: string;
   decision: "approve" | "reject";
+  /** The analyst's own choice, not one of the model's recommendations: the log must not say it was. */
+  standard?: boolean;
 }
 
 /** The KPI lines: anyone may read them, only an admin may change them on the real backend. */
@@ -47,6 +54,17 @@ export interface ThresholdControl {
   get(): Promise<KpiThresholds>;
   /** `value` null removes the line. Rejects with a message to show when it was not saved. */
   set(name: KpiName, level: "warn" | "crit", value: number | null): Promise<void>;
+}
+
+/** The two fixes NETRA carries out itself (docs/GATEWAY.md). Every call rejects with a sentence to show. */
+export interface GatewayControl {
+  effect(site: string, addresses: string[]): Promise<GatewayEffect>;
+  /** Resolves with the fixes now on the list; `refused` says why an address was left out. */
+  approve(fix: { incidentId: string; site: string; addresses: string[]; action: GatewayFix["action"]; minutes: number; byModel: boolean }): Promise<{
+    fixes: GatewayFix[];
+    refused: string[];
+  }>;
+  undo(id: number): Promise<GatewayFix>;
 }
 
 /** "closed" = lost, retrying. "unauthorized" = the login is no longer valid: sign in again. */
@@ -66,6 +84,8 @@ export interface DataSource {
   connect(onMessage: (msg: ServerMessage) => void, onStatus: (status: ConnectionStatus) => void): () => void;
   sendDecision(decision: Decision): void;
   readonly thresholds: ThresholdControl;
+  /** Absent when a source has no gateways. */
+  readonly gateway?: GatewayControl;
   readonly demo?: DemoControl;
 }
 

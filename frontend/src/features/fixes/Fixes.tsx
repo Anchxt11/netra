@@ -1,12 +1,16 @@
 // RECOMMENDED FIXES: CRIE's top 3 from a fixed list, or MITRE's mitigations when nothing is
-// confident enough or CRIE is not ready. Nothing runs without an analyst's approval.
+// confident enough or CRIE is not ready. Nothing runs without an analyst's approval. Two fixes are carried out by
+// NETRA itself, at the site's gateway (AtGateway); a person does the others.
+import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import type { Incident, ModelStatus } from "../../data/types";
+import type { Fix, Incident, ModelStatus } from "../../data/types";
 import { Chip } from "../../components/Chip";
 import { FixCard } from "../../components/FixCard";
 import { GlassCard } from "../../components/GlassCard";
 import { BoxTitle } from "../../components/Panel";
+import { DO, gatewayAction, targetOf, type GatewayAction } from "../../lib/gateway";
 import { useNetra } from "../../store/useNetra";
+import { AtGateway } from "./AtGateway";
 import styles from "./Fixes.module.css";
 
 const CRIE_STATE: Record<Exclude<ModelStatus["status"], "ready">, { chip: string; tone: "muted" | "fail"; sentence: string }> = {
@@ -55,11 +59,36 @@ export function Fixes({ incident, bare = false }: { incident: Incident; bare?: b
   const crie = useNetra((s) => s.health?.models.find((m) => m.name === "CRIE"));
   const record = useNetra((s) => s.decisions[incident.id]);
   const decide = useNetra((s) => s.decide);
+  const carryOut = useNetra((s) => s.carryOut);
+  const target = targetOf(incident, useNetra((s) => s.gateway));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const crieReady = !crie || crie.status === "ready";
   const fixes = incident.fixes.filter((f) => !record?.rejected.includes(f.actionId));
   const approvedId = record?.approved?.actionId;
-  const settled = approvedId !== undefined || incident.status !== "open";
+  // Blocking someone doesn't replace the fix itself (reset the password): after a standard step CRIE's cards stay open.
+  const standardStep = approvedId !== undefined && !fixes.some((f) => f.actionId === approvedId);
+  const settled = incident.status !== "open" && !standardStep;
+
+  const atGateway = (action: GatewayAction, byModel: boolean) => {
+    if (!target) return;
+    setBusy(true);
+    setError(null);
+    carryOut(incident.id, target, action, byModel)
+      .catch((e: Error) => setError(e.message))
+      .finally(() => setBusy(false));
+  };
+  const actionOf = (f: Fix) => (target ? gatewayAction(f.actionId) : undefined);
+  const approve = (f: Fix) => {
+    const action = actionOf(f);
+    if (action) atGateway(action, true);
+    else decide({ incidentId: incident.id, actionId: f.actionId, decision: "approve" });
+  };
+  const approveLabel = (f: Fix) => {
+    const action = actionOf(f);
+    return action && DO[action];
+  };
 
   return (
     <section className={styles.fixes} aria-label="Recommended fixes">
@@ -86,7 +115,9 @@ export function Fixes({ incident, bare = false }: { incident: Incident; bare?: b
                   fix={f}
                   approvedAt={approvedId === f.actionId ? record?.approved?.at : undefined}
                   locked={settled && approvedId !== f.actionId}
-                  onApprove={() => decide({ incidentId: incident.id, actionId: f.actionId, decision: "approve" })}
+                  approveLabel={approveLabel(f)}
+                  busy={busy}
+                  onApprove={() => approve(f)}
                   onReject={() => decide({ incidentId: incident.id, actionId: f.actionId, decision: "reject" })}
                 />
               </motion.div>
@@ -94,6 +125,7 @@ export function Fixes({ incident, bare = false }: { incident: Incident; bare?: b
           </AnimatePresence>
         </div>
       )}
+      <AtGateway incident={incident} onCards={crieReady && target && !settled ? fixes.flatMap((f) => gatewayAction(f.actionId) ?? []) : []} busy={busy} error={error} onApprove={(a) => atGateway(a, false)} />
     </section>
   );
 }

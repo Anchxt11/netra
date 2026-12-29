@@ -111,7 +111,7 @@ export interface ScenarioDef {
 }
 
 const ACTIONS = {
-  block_ips: { actionId: "block_ips", name: "Block source IPs", d3fend: "Inbound Traffic Filtering" },
+  block_ips: { actionId: "block_source_ip", name: "Block source IPs", d3fend: "Inbound Traffic Filtering" },
   rate_limit_login: { actionId: "rate_limit_login", name: "Rate-limit login endpoint", d3fend: "" },
   enable_mfa: { actionId: "enable_mfa", name: "Enable MFA", d3fend: "Multi-factor Authentication" },
   reset_credentials: { actionId: "reset_credentials", name: "Reset credentials", d3fend: "Credential Rotation" },

@@ -1,0 +1,115 @@
+.card {
+  flex: none;
+}
+
+.inner {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 20px;
+}
+
+.title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-hi);
+}
+
+.before {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.sentence {
+  max-width: 78ch;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.buttons {
+  flex: none;
+  display: flex;
+  gap: 8px;
+}
+
+/* several addresses: "Block instead" above "Undo all" */
+.stacked {
+  flex-direction: column;
+}
+
+.list {
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  max-height: 128px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 42px;
+}
+
+.what {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ok);
+}
+
+.address {
+  font-family: var(--font-data);
+  font-size: 13px;
+}
+
+.state {
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.undo {
+  margin-left: auto;
+  flex: none;
+}
+
+.error {
+  font-size: 13.5px;
+  color: var(--fail);
+}
+
+@media (max-width: 719px) {
+  .inner {
+    padding: 16px;
+  }
+
+  .before,
+  .row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .undo {
+    margin-left: 0;
+  }
+
+  .list {
+    max-height: 320px;
+  }
+
+  .stacked {
+    flex-direction: row;
+  }
+
+  .buttons > * {
+    flex: 1;
+  }
+}

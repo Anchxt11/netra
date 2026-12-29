@@ -19,6 +19,7 @@ export const CREDENTIAL_STUFFING = {
   windowMin: 10,
   ips: ["203.0.113.24", "203.0.113.31", "198.51.100.57", "203.0.113.88", "192.0.2.102", "198.51.100.140"],
   users: ["maria.silva", "j.okafor", "a.nakamura", "r.mehta", "l.moreau", "t.berg"],
+  accounts: 34, // tried, as the signals below say
   spike: { rule: 8, ai: 3 }, // this minute on DETECTIONS / MIN
   signals: [
     { at: 8000, ruleId: "CS-1", sentence: "203.0.113.24 tried 34 different accounts in 5 minutes", points: 20 },

@@ -41,11 +41,14 @@ interface Props {
   approvedAt?: number;
   /** Another fix on this incident was approved: this card is settled. */
   locked?: boolean;
+  /** Says what approving does when NETRA carries this fix out itself. */
+  approveLabel?: string;
+  busy?: boolean;
   onApprove: () => void;
   onReject: () => void;
 }
 
-export function FixCard({ fix, approvedAt, locked, onApprove, onReject }: Props) {
+export function FixCard({ fix, approvedAt, locked, approveLabel = "Approve fix", busy, onApprove, onReject }: Props) {
   const d3fend = fix.d3fend.name || "pending";
   const cls = [styles.card, approvedAt !== undefined && styles.approved, locked && styles.locked].filter(Boolean).join(" ");
 
@@ -92,8 +95,8 @@ export function FixCard({ fix, approvedAt, locked, onApprove, onReject }: Props)
             </p>
           ) : (
             <>
-              <Button variant="approve" className={styles.approve} onClick={onApprove} disabled={locked}>
-                Approve fix
+              <Button variant="approve" className={styles.approve} onClick={onApprove} disabled={locked || busy}>
+                {approveLabel}
               </Button>
               <Button variant="reject" className={styles.reject} onClick={onReject} disabled={locked}>
                 Reject

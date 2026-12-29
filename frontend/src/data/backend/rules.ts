@@ -2,6 +2,7 @@
 // Attack types, points and sentences are ours (docs/BACKEND_INTEGRATION.md, "Proposed rule mapping").
 // Thresholds in the sentences are the rules' own. Severity comes from the backend's alert.
 import type { AttackType, Severity } from "../types";
+export { isAiCode } from "../../lib/ai.ts";
 
 export type RuleKey = "ip" | "user" | "site";
 
@@ -38,6 +39,12 @@ export const WATCHLIST = { code: "IOC", points: 15 };
 
 /** A model's alert (rule_id null). Shown as the AI engine only when it is a real model. */
 export const AI = { code: "ATDE", points: 20 };
+/**
+ * The web model (ml/web): it judges visitors to the lab's shop. More points than ATDE because about 1 in 100
+ * ordinary visits sets it off (docs/ML_WEB.md), where most of ATDE's flags are false alarms.
+ */
+export const AI_WEB = { code: "WEB", points: 30 };
+export const isWebModel = (model: string | null | undefined) => /^web-/.test(String(model));
 /** The backend's placeholder scorer is hand-written weights, not a model: never call it AI. */
 export const isRealModel = (model: string | null | undefined) => Boolean(model) && !/dummy/i.test(String(model));
 

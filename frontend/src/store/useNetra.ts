@@ -1,18 +1,20 @@
 // The app's shared state. Fed only by the DataSource (mock or WebSocket); pages read from here.
 import { useMemo } from "react";
 import { create } from "zustand";
-import type { BenignAnomaly, FeedEvent, Incident, KpiAlert, KpiPoint, KpiSnapshot, PipelineHealth, TrafficSecond } from "../data/types";
+import type { BenignAnomaly, FeedEvent, GatewayFix, GatewayState, Incident, KpiAlert, KpiPoint, KpiSnapshot, PipelineHealth, TrafficSecond } from "../data/types";
 import {
   createDataSource,
   loginRequired,
   type ConnectionStatus,
   type DataSource,
   type Decision,
+  type GatewayControl,
   type ServerMessage,
   type ThresholdControl,
 } from "../data/source";
 import { rankIncidents } from "../lib/rank";
 import { formatHM } from "../lib/time";
+import { CRIE_ID, DO, MINUTES, type GatewayAction, type Target, who } from "../lib/gateway";
 import { SCENARIO_LENGTH_MS, type ScenarioName } from "../data/scenarios/demo";
 import { SESSION_ENDED, useSession } from "./useSession";
 import { kpiAlertSentence } from "../lib/kpiFormat";
@@ -76,6 +78,8 @@ interface NetraState {
   kpiTrend: KpiPoint[];
   /** KPI alerts by id, firing and recently cleared. */
   kpiAlerts: Record<string, KpiAlert>;
+  /** The sites whose gateway is connected, and the fixes there. null: this source has none. */
+  gateway: GatewayState | null;
   selection: Selection;
   decisions: Record<string, DecisionRecord>; // by incident id
   toast: Toast | null;
@@ -86,7 +90,11 @@ interface NetraState {
   resetDemo: () => void;
   select: (selection: Selection) => void;
   /** Approve or reject a fix. Updates the screen at once, then the source confirms. */
-  decide: (decision: Decision) => void;
+  decide: (decision: Decision, toast?: string) => void;
+  /** Have the site's gateway slow down or block the addresses, then record the approval. Not optimistic: it
+   *  rejects with the reason, and nothing is recorded, unless NETRA accepted it. */
+  carryOut: (incidentId: string, target: Target, action: GatewayAction, byModel: boolean) => Promise<void>;
+  undoFix: (...ids: number[]) => void;
   dismissToast: () => void;
 
   // Screen state, not data.
@@ -102,6 +110,7 @@ interface NetraState {
 }
 
 let source: DataSource | null = null;
+const undoing = new Set<number>(); // fixes whose undo is on its way
 
 export const useNetra = create<NetraState>()((set) => ({
   simulated: false,
@@ -118,11 +127,12 @@ export const useNetra = create<NetraState>()((set) => ({
   kpi: null,
   kpiTrend: [],
   kpiAlerts: {},
+  gateway: null,
   selection: null,
   decisions: {},
   toast: null,
   select: (selection) => set({ selection }),
-  decide: (d) => {
+  decide: (d, toast) => {
     // Optimistic: the analyst sees the result immediately; the source's next messages confirm it.
     set((s) => {
       const prev = s.decisions[d.incidentId] ?? { rejected: [] };
@@ -142,10 +152,35 @@ export const useNetra = create<NetraState>()((set) => ({
         decisions: { ...s.decisions, [d.incidentId]: record },
         incidents: inc && d.decision === "approve" ? { ...s.incidents, [inc.id]: { ...inc, status: "approved" as const } } : s.incidents,
         health,
-        toast: { id: (s.toast?.id ?? 0) + 1, text: decisionToast(d, inc, s.now), tone: d.decision === "approve" ? "ok" : "neutral", holdUntil: Date.now() + DECISION_TOAST_HOLD_MS },
+        toast: { id: (s.toast?.id ?? 0) + 1, text: toast ?? decisionToast(d, inc, s.now), tone: d.decision === "approve" ? "ok" : "neutral", holdUntil: Date.now() + DECISION_TOAST_HOLD_MS },
       };
     });
     source?.sendDecision(d);
+  },
+  carryOut: async (incidentId, target, action, byModel) => {
+    if (!source?.gateway) throw new Error("No gateway is connected.");
+    const { fixes, refused } = await source.gateway.approve({ incidentId, ...target, action, minutes: MINUTES, byModel });
+    set((s) => ({ gateway: withFixes(s.gateway, fixes) })); // the server's next message says the same
+    const user = useSession.getState().session?.user.username ?? "analyst";
+    const left = refused.length > 0 ? ` Left out: ${refused.join(" ")}` : "";
+    const { decide, incidents, now } = useNetra.getState();
+    const text = `Approved: ${DO[action].toLowerCase()} ${who(fixes.map((f) => f.address))} for 1 hour, by ${user} at ${formatHM(now)}.${left}`;
+    // A second step on the same incident (slow, then block) is on NETRA's list of fixes; the decision stays the first.
+    if (!byModel && incidents[incidentId]?.status === "approved") say(text, "ok");
+    else decide({ incidentId, actionId: CRIE_ID[action], decision: "approve", standard: !byModel }, text);
+  },
+  undoFix: async (...all) => {
+    const { gateway } = source ?? {};
+    const ids = all.filter((id) => !undoing.has(id)); // a double click is one undo
+    if (!gateway || ids.length === 0) return;
+    ids.forEach((id) => undoing.add(id));
+    const results = await Promise.allSettled(ids.map((id) => gateway.undo(id)));
+    ids.forEach((id) => undoing.delete(id));
+    const undone = results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+    const failed = results.find((r) => r.status === "rejected");
+    set((s) => ({ gateway: withFixes(s.gateway, undone) }));
+    if (failed) say(`Not undone: ${(failed.reason as Error).message}`, "neutral");
+    else say(`Undone: ${who(undone.map((f) => f.address))} ${undone.length === 1 ? "is" : "are"} back to normal.`, "ok");
   },
   dismissToast: () => set({ toast: null }),
 
@@ -173,6 +208,16 @@ export const useNetra = create<NetraState>()((set) => ({
   },
 }));
 
+function say(text: string, tone: Toast["tone"]) {
+  useNetra.setState((s) => ({ toast: { id: (s.toast?.id ?? 0) + 1, text, tone, holdUntil: Date.now() + DECISION_TOAST_HOLD_MS } }));
+}
+
+/** The state with these fixes added or updated, newest first. */
+function withFixes(state: GatewayState | null, fixes: GatewayFix[]): GatewayState {
+  const ids = new Set(fixes.map((f) => f.id));
+  return { sites: state?.sites ?? [], fixes: [...fixes, ...(state?.fixes ?? []).filter((f) => !ids.has(f.id))] };
+}
+
 /** Everything that came from the source: cleared on a demo reset and on signing out. */
 const EMPTY = {
   incidents: {},
@@ -185,6 +230,7 @@ const EMPTY = {
   kpi: null,
   kpiTrend: [],
   kpiAlerts: {},
+  gateway: null,
   selection: null,
   decisions: {},
   toast: null,
@@ -252,6 +298,9 @@ function apply(msg: ServerMessage) {
         };
       });
       break;
+    case "gateway":
+      useNetra.setState({ gateway: msg.payload });
+      break;
     case "health":
       useNetra.setState((s) => ({
         health: msg.payload,
@@ -264,6 +313,11 @@ function apply(msg: ServerMessage) {
 /** The KPI lines, read and changed through whichever source is connected. */
 export function thresholdControl(): ThresholdControl | null {
   return source?.thresholds ?? null;
+}
+
+/** The gateways, when the connected source has them. */
+export function gatewayControl(): GatewayControl | null {
+  return source?.gateway ?? null;
 }
 
 function onStatus(connection: ConnectionStatus) {

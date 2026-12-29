@@ -8,6 +8,7 @@ import { TierEmpty, TierHeader } from "../../components/TierHeader";
 import { TIER_ORDER } from "../../lib/rank";
 import { formatHM } from "../../lib/time";
 import { useNetra, useRankedIncidents, type Selection } from "../../store/useNetra";
+import { InForce } from "./InForce";
 import styles from "./Queue.module.css";
 
 const LAYOUT = { layout: { duration: 0.22, ease: "easeOut" as const } };
@@ -145,6 +146,7 @@ export function Queue() {
       </div>
 
       <div className={styles.pinned}>
+        <InForce />
         <button
           ref={judgedRef}
           type="button"

@@ -59,7 +59,7 @@ export class HealthTracker {
   /** GET /models or the `models` message: the full list, replacing what we had (contracts/LIVE_API.md 4.6). */
   setModels(rows: ModelWire[]) {
     this.models = rows
-      .filter((m) => m.name === "ATDE" || m.name === "CRIE")
+      .filter((m) => m.name === "ATDE" || m.name === "WEB" || m.name === "CRIE")
       .map((m) => ({ name: m.name as ModelStatus["name"], version: m.version ?? "", trainedAt: m.trained_at, status: m.status }));
   }
 
@@ -161,9 +161,10 @@ export class HealthTracker {
       expiredToday: this.expired,
       judgedNormalToday: 0, // the backend has no "judged normal" checks yet
       // From the backend's own report, never guessed from alerts. An API without /models: both PENDING.
-      models: (["ATDE", "CRIE"] as const).map(
-        (name) => this.models?.find((m) => m.name === name) ?? { name, version: "", trainedAt: null, status: "pending" as const },
-      ),
+      // The web model is listed only by an API that knows it.
+      models: (["ATDE", "WEB", "CRIE"] as const)
+        .map((name) => this.models?.find((m) => m.name === name) ?? { name, version: "", trainedAt: null, status: "pending" as const })
+        .filter((m) => m.name !== "WEB" || this.models?.some((x) => x.name === "WEB")),
       retraining: this.retraining(),
       alerts,
       jobs: this.jobs ? [...this.jobs.values()] : null,

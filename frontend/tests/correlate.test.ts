@@ -64,6 +64,30 @@ test("a rule that keeps firing on one address is one incident, not one per alert
   assert.equal(inc.fallback?.technique, "T1110.001");
 });
 
+test("password guessing never reads as fewer tries than the rule needs", () => {
+  const { c, live } = setup();
+  hit(c, "brute_force", { event_type: "login", status: "failure", user: "demo" }); // after a reload: only the last try is known
+  assert.equal([...live.values()][0].signals[0].sentence, "5 or more failed logins for demo from 198.51.100.7");
+});
+
+test("without the request at hand, no example is made up", () => {
+  const { c, live } = setup();
+  hit(c, "web_scan", { event_type: "http_request", ip: "203.0.113.1" });
+  hit(c, "web_scan", { event_type: "http_request", ip: "203.0.113.2", path: "/.env" });
+  const said = [...live.values()].flatMap((i) => i.signals.map((s) => s.sentence)).sort();
+  assert.deepEqual(said, ["203.0.113.1 requested sensitive or injection paths", "203.0.113.2 requested sensitive or injection paths, like /.env"]);
+});
+
+test("an approved incident keeps its alerts, so a later approval is logged too", () => {
+  const { c, live } = setup();
+  hit(c, "brute_force", { event_type: "login", status: "failure", user: "demo" });
+  const { id } = [...live.values()][0];
+  const rows = c.rowsOf(id);
+  assert.equal(rows.length, 1);
+  c.close(id);
+  assert.deepEqual(c.rowsOf(id), rows);
+});
+
 test("repeats never more than double a rule's points", () => {
   const { c, live } = setup();
   hit(c, "web_scan", { event_type: "http_request", path: "/.env" });
@@ -340,4 +364,43 @@ test("a campaign spread over many addresses is one credential stuffing incident 
   // One of those addresses then trips its own rule: same campaign, not a second incident.
   hit(c, "brute_force", { event_type: "login", status: "failure", user: "user3", ip: "203.0.113.3", path: "/login" }, T0 + 25_000);
   assert.equal(live.size, 1);
+});
+
+// ---------------------------------------------------------------- the web model (ml/web)
+
+const WEB_REASONS = [
+  { feature: "failed_logins", value: 14, baseline: null, contribution: 2.1, sentence: "14 failed logins" },
+  { feature: "focus", value: 1, baseline: null, contribution: 0.9, sentence: "100% of requests on one page" },
+];
+const web = (c: Correlator, ip: string, ts: number) =>
+  hit(c, null, { ip, user: "-", event_type: "login", status: "failure" }, ts, { model: "web-1.0.0", severity: "low", class: "anomaly", risk_score: 0.99, reasons: WEB_REASONS });
+
+test("the web model alone opens Unusual activity, with its reasons", () => {
+  const { c, live } = setup();
+  web(c, "172.30.0.41", T0);
+  const [inc] = [...live.values()];
+  assert.equal(inc.attackType, "unusual_activity");
+  assert.equal(inc.detectedBy, "ai");
+  assert.equal(inc.signals[0].ruleId, "WEB");
+  assert.equal(inc.signals[0].sentence, "AI engine: doesn't behave like the shop's ordinary visitors. What stands out: 14 failed logins, 100% of requests on one page");
+});
+
+test("when a rule names the attack, the web model's incident becomes that attack", () => {
+  const { c, live } = setup();
+  web(c, "172.30.0.41", T0);
+  const id = [...live.keys()][0];
+  hit(c, "web_scan", { ip: "172.30.0.41", path: "/.env" }, T0 + 5000);
+  assert.equal(live.size, 1);
+  const inc = live.get(id);
+  assert.equal(inc?.attackType, "web_scan");
+  assert.equal(inc?.detectedBy, "both");
+  assert.deepEqual(inc?.signals.map((s) => s.ruleId), ["WEB", "SCAN"]);
+});
+
+test("the web model joins an incident a rule already opened for that address", () => {
+  const { c, live } = setup();
+  hit(c, "web_scan", { ip: "172.30.0.41", path: "/.env" }, T0);
+  web(c, "172.30.0.41", T0 + 2000);
+  assert.equal(live.size, 1);
+  assert.deepEqual([...live.values()][0].signals.map((s) => s.ruleId), ["SCAN", "WEB"]);
 });

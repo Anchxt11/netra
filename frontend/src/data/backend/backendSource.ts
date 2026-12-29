@@ -11,6 +11,7 @@ import { ScreenTimer } from "./screenTime";
 import { kpiAlertFromApi, kpiHistoryFromApi, kpiSnapshotFromApi, thresholdsFromConfig } from "./kpi";
 import { isRealModel } from "./rules";
 import { TrafficMeter } from "./traffic";
+import { gatewayFixFromApi, gatewayFromApi } from "./gateway";
 import type { AlertRow, BackendMessage, EnrichedEvent } from "./types";
 
 const FRESHNESS_EVERY_MS = 5_000;
@@ -46,6 +47,18 @@ export function createBackendSource({ apiUrl, wsUrl, getToken }: Options): DataS
   let crieClient: CrieClient | null = null;
   let username = "";
   const log = new Map<string, string[]>(); // decisions per incident, written to the backend row's notes
+  /** A call for a signed-in analyst; a failure becomes the server's own sentence, or a plain one. */
+  const signedIn = async <T,>(send: (token: string) => Promise<T>): Promise<T> => {
+    const token = getToken();
+    if (!token) throw new Error("Sign in first.");
+    try {
+      return await send(token);
+    } catch (e) {
+      if (e instanceof ApiError && e.detail) throw new Error(e.detail);
+      if (e instanceof ApiError && e.status === 0) throw new Error("The server cannot be reached. Nothing changed.");
+      throw new Error("The server refused. Nothing changed.");
+    }
+  };
 
   return {
     kind: "ws",
@@ -139,6 +152,16 @@ export function createBackendSource({ apiUrl, wsUrl, getToken }: Options): DataS
         }
       };
 
+      // Which sites are connected and what is in force there. An API without gateways (404): nothing is offered.
+      const backfillGateway = async (token: string) => {
+        try {
+          const state = await api.gateway(token);
+          if (!stopped) onMessage({ type: "gateway", payload: gatewayFromApi(state) });
+        } catch (e) {
+          if (e instanceof ApiError && e.status === 401) unauthorized();
+        }
+      };
+
       // The KPI strip's past and any alert still open. An API without KPIs answers 404: the strip shows PENDING.
       const backfillKpi = async (token: string) => {
         try {
@@ -196,6 +219,9 @@ export function createBackendSource({ apiUrl, wsUrl, getToken }: Options): DataS
           case "models":
             health.setModels(msg.data ?? []);
             break;
+          case "gateway":
+            onMessage({ type: "gateway", payload: gatewayFromApi(msg.data) });
+            break;
           case "kpi":
             onMessage({ type: "kpi", payload: kpiSnapshotFromApi(msg.data) });
             break;
@@ -226,6 +252,7 @@ export function createBackendSource({ apiUrl, wsUrl, getToken }: Options): DataS
           void backfillKpi(token);
           void backfillOps(token);
           void backfillModels(token);
+          void backfillGateway(token);
         };
         ws.onmessage = (e) => {
           const msg = parse(e.data);
@@ -295,6 +322,20 @@ export function createBackendSource({ apiUrl, wsUrl, getToken }: Options): DataS
       },
     },
 
+    gateway: {
+      effect: (site, addresses) => signedIn((token) => api.gatewayEffect(token, site, addresses)),
+      approve: ({ incidentId, site, addresses, action, minutes, byModel }) =>
+        signedIn(async (token) => {
+          const done = await api.gatewayApprove(token, {
+            site, addresses, action, minutes,
+            incident_id: correlator?.rowsOf(incidentId)[0] ?? null,
+            suggested_by: byModel ? (crieClient?.version(incidentId) ?? null) : null,
+          });
+          return { fixes: done.fixes.map(gatewayFixFromApi), refused: done.refused.map((r) => r.why) };
+        }),
+      undo: (id) => signedIn(async (token) => gatewayFixFromApi(await api.gatewayUndo(token, id))),
+    },
+
     /** Recorded on the backend: the incident's first alert gets the decision log in its notes, and an approval
      *  closes every alert in the incident. */
     sendDecision(d: Decision) {
@@ -302,14 +343,15 @@ export function createBackendSource({ apiUrl, wsUrl, getToken }: Options): DataS
       const token = getToken();
       const [row, ...others] = correlator?.rowsOf(d.incidentId) ?? [];
       if (!token || row === undefined) return;
-      // The action and the CRIE version that recommended it; CRIE only recommends, a person does the fix.
-      const by = crieClient?.version(d.incidentId);
+      // The action and the CRIE version that recommended it; CRIE only recommends. A person
+      // does the fix, or (two of them) the site's gateway does, once approved: `gateway` above.
+      const by = d.standard ? undefined : crieClient?.version(d.incidentId);
       const line = `${new Date().toISOString()} ${username || "analyst"} ${d.decision === "approve" ? "APPROVED" : "REJECTED"} ${d.actionId}${by ? ` (recommended by ${by})` : ""}`;
       const lines = [...(log.get(d.incidentId) ?? []), line];
       log.set(d.incidentId, lines);
       if (d.decision === "approve") {
         correlator?.close(d.incidentId);
-        crieClient?.forget(d.incidentId);
+        if (!d.standard) crieClient?.forget(d.incidentId); // after a standard step its fixes can still be approved
       }
       const health = tracker;
       void api

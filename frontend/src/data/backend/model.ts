@@ -1,7 +1,8 @@
-// How a model alert (ATDE, model 1) reads on the dashboard: which attack it names, and its sentence.
+// How a model alert (ATDE, model 1, or the web model) reads on the dashboard: which attack it names, and its sentence.
 // Only what the model said: its class, its score and its top reasons (contracts/LIVE_API.md 5.1).
 import type { AttackType } from "../types";
 import type { ModelReason } from "./types";
+import { isWebModel } from "./rules.ts";
 
 /**
  * Model 1's classes (ml/model1/model_card.md) that are exactly one of our attack types.
@@ -48,6 +49,16 @@ export function reasonText(r: ModelReason): string {
   return r.sentence || `${r.feature.replace(/_/g, " ")} ${r.value ?? ""}`.trim();
 }
 
+/**
+ * "AI engine: doesn't behave like the shop's ordinary visitors. What stands out: 14 failed logins, ..."
+ * No percentage: every alert is past the line 1 in 100 ordinary visits crossed, so it would always read 99%.
+ */
+function webSentence(v: ModelView, hits: number): string {
+  const reasons = (v.reasons ?? []).slice(0, 3).map((r) => r.sentence).filter(Boolean);
+  const why = reasons.length ? `. What stands out: ${reasons.join(", ")}` : "";
+  return `AI engine: doesn't behave like the shop's ordinary visitors${why}${hits > 1 ? ` (${hits} times)` : ""}`;
+}
+
 export interface ModelView {
   model: string;
   cls?: string | null;
@@ -63,6 +74,7 @@ export interface ModelView {
  * as normal traffic, so it is never called that; nor is it a probability of attack.
  */
 export function aiSentence(v: ModelView, hits: number): string {
+  if (isWebModel(v.model)) return webSentence(v, hits);
   const named = namedClass(v.cls);
   const pct = v.score != null ? Math.min(99, Math.round(v.score * 100)) : null;
   const rarer = pct != null ? `more unusual than ${pct}% of past traffic in this network log` : "unusual for this network log";

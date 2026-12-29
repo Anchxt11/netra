@@ -3,7 +3,7 @@
 export interface RawEvent {
   event_id: string;
   event_ts: string;
-  source: "web" | "auth" | "endpoint" | "network";
+  source: "web" | "auth" | "endpoint" | "network" | "gateway";
   user: string;
   ip: string;
   event_type: "http_request" | "login" | "logout" | "data_transfer" | "process_start";
@@ -40,7 +40,7 @@ export type Severity = 1 | 2 | 3 | 4 | 5;
 export interface Signal {
   id: string;
   ts: string;
-  ruleId: string; // "BF-4", or "ATDE" when the AI engine raised it
+  ruleId: string; // "BF-4", or "ATDE" or "WEB" when the AI engine raised it (lib/ai.ts)
   sentence: string;
   points: number;
   level: SignalLevel;
@@ -157,11 +157,49 @@ export interface KpiAlert {
 export type KpiThresholds = Record<KpiName, { warn: number | null; crit: number | null }>;
 
 export interface ModelStatus {
-  name: "ATDE" | "CRIE";
+  name: "ATDE" | "WEB" | "CRIE";
   version: string;
   trainedAt: string | null;
   /** offline: it was ready, but has stopped reporting (contracts/LIVE_API.md 4.6). */
   status: "ready" | "training" | "failed" | "pending" | "offline";
+}
+
+// ---------------------------------------------------------------- the gateway (contracts/LIVE_API.md 4.8)
+
+/** A site whose gateway asks NETRA for its fixes. */
+export interface GatewaySite {
+  site: string;
+  connected: boolean;
+  slowRate: string | null; // "30r/m": what a slowed address may still do
+}
+
+/** One approved fix: an address slowed down or blocked at one site, for a while. */
+export interface GatewayFix {
+  id: number;
+  site: string;
+  address: string;
+  action: "slow" | "block";
+  suggestedBy: string | null; // the model that recommended it; null when the analyst chose it
+  approvedBy: string;
+  approvedAt: string;
+  expiresAt: string;
+  inForceAt: string | null; // null until the gateway says so
+  endedAt: string | null;
+  endedBy: string | null; // who undid it, or "time"
+  stopped: number; // requests refused because of it
+}
+
+export interface GatewayState {
+  sites: GatewaySite[];
+  fixes: GatewayFix[]; // in force first, then what ended in the last hour, newest first
+}
+
+/** What some addresses did at a site lately: shown before a fix is approved. */
+export interface GatewayEffect {
+  hours: number;
+  requests: number;
+  failed: number;
+  accounts: number; // signed in from there: people the fix would reach too
 }
 
 /** One scheduled job of the ops service (contracts/LIVE_API.md 4.5). */

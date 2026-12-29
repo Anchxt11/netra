@@ -1,5 +1,6 @@
 // SYSTEM: can you trust what the dashboard shows? Green = healthy. Pink = our own pipeline failing.
-import type { JobStatus, ModelStatus, PipelineHealth } from "../data/types";
+import type { GatewayState, JobStatus, ModelStatus, PipelineHealth } from "../data/types";
+import { inForce } from "../lib/gateway";
 import { formatClock, formatHM } from "../lib/time";
 import styles from "./SystemList.module.css";
 
@@ -15,13 +16,14 @@ interface Row {
 
 function modelRow(m: ModelStatus | undefined, label: string): Row {
   const key = label;
+  const version = m && (/^\d/.test(m.version) ? `v${m.version}` : m.version); // "v1.0", but not "vunversioned-f924"
   if (!m) return { key, label, value: "PENDING", tone: "muted" };
   if (m.status === "failed") return { key, label, value: "FAILED", tone: "fail" };
-  if (m.status === "offline") return { key, label, value: m.version ? `v${m.version} offline` : "offline", tone: "fail" };
+  if (m.status === "offline") return { key, label, value: version ? `${version} offline` : "offline", tone: "fail" };
   if (m.status === "pending") return { key, label, value: "PENDING", tone: "muted" };
   if (m.status === "training") return { key, label, value: "TRAINING", tone: "muted" };
   if (m.version === "example") return { key, label, value: "EXAMPLE", tone: "muted" };
-  return { key, label, value: `v${m.version} ready`, tone: "ok" };
+  return { key, label, value: `${version} ready`, tone: "ok" };
 }
 
 // The ops service's jobs, in the order they matter on the day (contracts/LIVE_API.md 4.5).
@@ -60,7 +62,21 @@ function Sparkline({ values, max }: { values: number[]; max: number }) {
   );
 }
 
-export function SystemList({ health, now }: { health: PipelineHealth; now: number }) {
+/** One row per connected site: is its gateway there, and what is in force. */
+function gatewayRows(gateway: GatewayState | null, now: number): Row[] {
+  const active = inForce(gateway, now);
+  return (gateway?.sites ?? []).map((s) => {
+    const n = active.filter((f) => f.site === s.site).length;
+    return {
+      key: `gateway-${s.site}`,
+      label: `Gateway ${s.site}`,
+      value: s.connected ? (n > 0 ? `connected, ${n} in force` : "connected") : "offline",
+      tone: s.connected ? "ok" : "fail",
+    };
+  });
+}
+
+export function SystemList({ health, gateway = null, now }: { health: PipelineHealth; gateway?: GatewayState | null; now: number }) {
   const p95 = health.freshnessMs?.p95;
   const over = p95 !== undefined && p95 > health.slaMs;
   const stoppedFor = Math.max(0, Math.round((now - Date.parse(health.lastEventAt)) / 1000));
@@ -104,13 +120,15 @@ export function SystemList({ health, now }: { health: PipelineHealth; now: numbe
           tone: health.timeToScreenMs.p95 > health.slaMs ? "fail" : "ok",
           spark: health.timeToScreenHistory.map((f) => f.p95),
         },
+    ...gatewayRows(gateway, now),
     modelRow(health.models.find((m) => m.name === "ATDE"), "ATDE detection model"),
+    ...health.models.filter((m) => m.name === "WEB").map((m) => modelRow(m, "Web visitor model")),
     modelRow(health.models.find((m) => m.name === "CRIE"), "CRIE remediation model"),
     retrain,
     ...jobRows(health.jobs),
     {
       key: "decisions",
-      label: "Fixes approved today",
+      label: "Approved this session", // counted by this page since it was opened
       value: `${health.decisions.approved} / ${health.decisions.rejected} rejected`,
       tone: "ok",
     },

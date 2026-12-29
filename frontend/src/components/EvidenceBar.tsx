@@ -1,4 +1,5 @@
 import type { Signal } from "../data/types";
+import { isAiCode } from "../lib/ai";
 import styles from "./EvidenceBar.module.css";
 
 interface Props {
@@ -6,7 +7,7 @@ interface Props {
   attention: number;
 }
 
-const isAi = (s: Signal) => s.ruleId === "ATDE";
+const isAi = (s: Signal) => isAiCode(s.ruleId);
 
 /**
  * The attention score, explained: each signal is a stacked segment coloured by who raised it

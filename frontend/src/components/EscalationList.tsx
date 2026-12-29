@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { Signal } from "../data/types";
+import { isAiCode } from "../lib/ai";
 import { formatClock } from "../lib/time";
 import { SourceTag } from "./SourceTag";
 import styles from "./EscalationList.module.css";
@@ -21,7 +22,7 @@ export function EscalationList({ signals }: { signals: Signal[] }) {
       {signals.map((s) => (
         <li key={s.id} className={styles.row}>
           <span className={styles.time}>{formatClock(s.ts)}</span>
-          <SourceTag source={s.ruleId === "ATDE" ? "ai" : "rule"} label={s.ruleId} className={styles.tag} />
+          <SourceTag source={isAiCode(s.ruleId) ? "ai" : "rule"} label={s.ruleId} className={styles.tag} />
           <span className={styles.sentence}>{s.sentence}</span>
           <span className={styles.points}>+{s.points}</span>
         </li>

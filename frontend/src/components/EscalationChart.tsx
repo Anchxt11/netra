@@ -2,11 +2,12 @@
 // its points and a short reason. Hover or focus a step for the full sentence; "List" shows them all.
 import { useState } from "react";
 import type { Signal } from "../data/types";
+import { isAiCode } from "../lib/ai";
 import { formatClock } from "../lib/time";
 import { EscalationList } from "./EscalationList";
 import styles from "./EscalationChart.module.css";
 
-const isAi = (s: Signal) => s.ruleId === "ATDE";
+const isAi = (s: Signal) => isAiCode(s.ruleId);
 
 /** The first words of a sentence, cut at a word boundary. */
 function short(sentence: string, max = 26): string {

@@ -174,14 +174,53 @@
   opacity: 0.5;
 }
 
-/* Narrow cards (1280 screens): tighter buttons so both fit. */
+/* Narrow cards (1280 and 1440 screens): tighter, so both buttons fit and a long word stays clear of the ring. */
 @container fix (max-width: 215px) {
-  .actions :global(button) {
-    padding: 0 10px;
+  .inner {
+    padding: 18px 16px 16px;
+  }
+
+  .head {
+    gap: 8px;
+  }
+
+  .rank {
+    width: 26px;
+    height: 26px;
   }
 
   .name {
     font-size: 15px;
+  }
+
+  .actions {
+    gap: 6px;
+  }
+
+  .actions :global(button) {
+    padding: 0 8px;
+    font-size: 13px;
+  }
+}
+
+/* 1280 screens: the name goes under the number and the ring, across the whole card. */
+@container fix (max-width: 195px) {
+  .head {
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .ring {
+    margin-left: auto;
+  }
+
+  .title {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .why {
+    margin-top: 10px;
   }
 }
 

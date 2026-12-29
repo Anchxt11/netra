@@ -14,6 +14,7 @@ const minuteStart = (t: number) => Math.floor(t / 60_000) * 60_000;
 export function RightColumn() {
   const ranked = useRankedIncidents();
   const selection = useNetra((s) => s.selection);
+  const gateway = useNetra((s) => s.gateway);
   const select = useNetra((s) => s.select);
   const health = useNetra((s) => s.health);
   const now = useNetra((s) => s.now);
@@ -48,7 +49,7 @@ export function RightColumn() {
       </Panel>
 
       <Panel title="System" meta="CAN YOU TRUST THIS?" className={styles.panel} tourId="system">
-        {health ? <SystemList health={health} now={now} /> : <p className={styles.pending}>PENDING</p>}
+        {health ? <SystemList health={health} gateway={gateway} now={now} /> : <p className={styles.pending}>PENDING</p>}
       </Panel>
     </>
   );

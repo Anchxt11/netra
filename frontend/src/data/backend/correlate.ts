@@ -4,7 +4,7 @@
 // Pure and clock-free (callers pass `now`), so tests/correlate.test.ts can drive it.
 import type { AttackType, Incident, Severity, SignalLevel } from "../types";
 import { formatBytes, SCENARIOS } from "../catalog.ts";
-import { AI, BACKEND_RULES, isRealModel, rulePoints, severityOf, STUFFING_ACCOUNTS, WATCHLIST, WATCHLIST_RULE } from "./rules.ts";
+import { AI, AI_WEB, BACKEND_RULES, isAiCode, isRealModel, isWebModel, rulePoints, severityOf, STUFFING_ACCOUNTS, WATCHLIST, WATCHLIST_RULE } from "./rules.ts";
 import { aiSentence, attackTypeOfClass, namedClass, type ModelView } from "./model.ts";
 import type { CrieRequest } from "./crie.ts";
 import type { AlertRow, EnrichedEvent } from "./types";
@@ -72,6 +72,7 @@ export class Correlator {
   private readonly open = new Map<string, Draft>(); // by grouping key
   private readonly byId = new Map<string, Draft>();
   private readonly failures = new Map<string, { user: string; at: number }[]>(); // failed logins by address
+  private readonly decided = new Map<string, number[]>(); // rows of approved incidents: a later approval is logged too
   private next = 1;
 
   constructor(out: CorrelatorOutput) {
@@ -142,7 +143,7 @@ export class Correlator {
 
   /** The backend rows behind one of our incidents (to record decisions against). */
   rowsOf(incidentId: string): number[] {
-    return this.byId.get(incidentId)?.rows ?? [];
+    return this.byId.get(incidentId)?.rows ?? this.decided.get(incidentId) ?? [];
   }
 
   /** CRIE's input for one open incident (the R0 shape): its attack, rules, model 1's view and who is involved. */
@@ -150,8 +151,8 @@ export class Correlator {
     const d = this.byId.get(incidentId);
     if (!d) return undefined;
     const signals = [...d.signals.values()];
-    const ai = signals.find((s) => s.code === AI.code);
-    const rules = signals.filter((s) => s.code !== AI.code && (s.ruleId in BACKEND_RULES || s.ruleId === WATCHLIST_RULE));
+    const ai = signals.find((s) => isAiCode(s.code));
+    const rules = signals.filter((s) => !isAiCode(s.code) && (s.ruleId in BACKEND_RULES || s.ruleId === WATCHLIST_RULE));
     const view = ai?.view;
     const named = namedClass(view?.cls);
     const technique = SCENARIOS[d.attackType].mitre.id;
@@ -181,6 +182,7 @@ export class Correlator {
     if (!d) return;
     this.open.delete(d.key);
     this.byId.delete(d.id);
+    this.decided.set(d.id, d.rows);
   }
 
   // ------------------------------------------------------------------ grouping
@@ -267,6 +269,7 @@ export class Correlator {
       key = `${type}:${by}`;
     }
 
+    this.nameUnusual(ip, key, type);
     const draft = this.open.get(key) ?? this.create(type, key, ts);
     this.addSignal(draft, row.rule_id, rule.code, rule.points, ts, severity, row, ev);
     if (draft.attackType === "credential_stuffing") {
@@ -278,9 +281,10 @@ export class Correlator {
   }
 
   /**
-   * A model's alert (ATDE). On an event a rule flagged, it joins that rule's incident and gives it the
-   * model's score and reasons. On its own, it joins an open incident from the same source, or opens an
-   * AI-only one for an attack the model names. An unnamed anomaly ("Unusual activity") opens nothing.
+   * A model's alert. On an event a rule flagged, it joins that rule's incident and gives it the model's
+   * score and reasons. On its own, it joins an open incident from the same source, or opens an AI-only one
+   * for an attack the model names. An unnamed anomaly opens "Unusual activity" only when it comes from the
+   * web model, which has few false alarms; ATDE has many, so its unnamed anomalies open nothing.
    */
   private model(row: AlertRow, ev: EnrichedEvent | undefined, ts: number, severity: Severity) {
     if (!isRealModel(row.model)) return; // the placeholder scorer is not AI
@@ -289,12 +293,13 @@ export class Correlator {
       // A flagged event whose rule incident is gone (decided, expired, or from before a reload): nothing to attach to.
       if (row.rule_flagged) return;
       const type = attackTypeOfClass(row.class);
-      if (type === "unusual_activity") return; // the team chose not to show unnamed anomalies
+      if (type === "unusual_activity" && !isWebModel(row.model)) return;
       const key = `${type}:${ev?.ip ?? ev?.host ?? "unknown"}`;
       draft = this.open.get(key) ?? this.create(type, key, ts);
     }
-    this.addSignal(draft, "model", AI.code, AI.points, ts, severity, row, ev, row.model ?? undefined);
-    const s = draft.signals.get(AI.code);
+    const { code, points } = isWebModel(row.model) ? AI_WEB : AI;
+    this.addSignal(draft, "model", code, points, ts, severity, row, ev, row.model ?? undefined);
+    const s = draft.signals.get(code);
     if (s) {
       s.view = {
         model: row.model as string,
@@ -403,6 +408,19 @@ export class Correlator {
     this.out.remove(from.id, into.id);
   }
 
+  /**
+   * A rule has just named what the web model only called unusual: that incident becomes the named attack (same
+   * number, its own clock), or joins it when it is already open.
+   */
+  private nameUnusual(ip: string, key: string, type: AttackType) {
+    const unnamed = this.open.get(`unusual_activity:${ip}`);
+    if (!unnamed) return;
+    const named = this.open.get(key);
+    if (named) return this.merge(unnamed, named);
+    this.rekey(unnamed, key, type);
+    unnamed.staleBy = unnamed.createdAt + SCENARIOS[type].windowMin * 60_000;
+  }
+
   /** A password-guessing incident that turns out to be stuffing becomes the campaign (same number). */
   private rekey(draft: Draft, key: string, type: AttackType) {
     this.open.delete(draft.key);
@@ -435,7 +453,7 @@ export class Correlator {
   private findByEvent(ids: string[] | undefined): Draft | undefined {
     if (!ids?.length) return undefined;
     for (const d of this.open.values()) {
-      for (const s of d.signals.values()) if (s.code !== AI.code && ids.some((id) => s.eventIds.includes(id))) return d;
+      for (const s of d.signals.values()) if (!isAiCode(s.code) && ids.some((id) => s.eventIds.includes(id))) return d;
     }
     return undefined;
   }
@@ -469,8 +487,10 @@ export class Correlator {
           const minutes = Math.max(1, Math.ceil((s.lastTs - since) / 60_000));
           return `${total} failed logins in ${minutes} min, 5 or more a minute per address`;
         }
+        // The rule needs five; after a reload the dashboard may have seen only the last of them.
+        const seen = ev?.ip ? this.failuresFrom(ev.ip, since) : 0;
         return ev?.ip
-          ? `${this.failuresFrom(ev.ip, since)} failed logins for ${user} from ${ip}`
+          ? `${seen >= 5 ? seen : "5 or more"} failed logins for ${user} from ${ip}`
           : `5 or more failed logins from one address within a minute${times(s.hits)}`;
       }
       case DERIVED.spray.ruleId:
@@ -497,9 +517,10 @@ export class Correlator {
           ? `${user} sent ${formatBytes(s.bytes)} out in ${s.hits} large transfers`
           : `${user} sent ${formatBytes(s.bytes)} out in one transfer`;
       case "web_scan":
-        return `${ip} requested sensitive or injection paths, like ${clip(ev?.path ?? "/", 40)}${times(s.hits)}`;
+        // After a reload an alert comes without its request: then no example, rather than a made-up one.
+        return `${ip} requested sensitive or injection paths${ev?.path ? `, like ${clip(ev.path, 40)}` : ""}${times(s.hits)}`;
       case "ssrf_metadata_probe":
-        return `${ip} tried to make the server fetch an internal address: ${clip(ev?.path ?? "", 60)}${times(s.hits)}`;
+        return `${ip} tried to make the server fetch an internal address${ev?.path ? `: ${clip(ev.path, 60)}` : ""}${times(s.hits)}`;
       case "excessive_requests":
         return `100 or more requests within a minute, from ${addresses(d.ips.size)}`;
       case "http_flood":
@@ -524,8 +545,8 @@ export class Correlator {
       level: (s.severity >= 5 ? "critical" : "suspicious") as SignalLevel,
       eventIds: s.eventIds,
     }));
-    const ai = ordered.some((s) => s.code === AI.code);
-    const rule = ordered.some((s) => s.code !== AI.code);
+    const ai = ordered.some((s) => isAiCode(s.code));
+    const rule = ordered.some((s) => !isAiCode(s.code));
     const incident: Incident = {
       id: d.id,
       attackType: d.attackType,

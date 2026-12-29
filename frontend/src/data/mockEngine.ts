@@ -5,6 +5,7 @@ import type { AttackType, BenignAnomaly, BenignKind, FeedEvent, Incident, KpiAle
 import type { ConnectionStatus, DataSource, Decision, ServerMessage } from "./source";
 import { createRng } from "./rng";
 import { attackEvent, normalEvent } from "./traffic";
+import { MockGateway } from "./mockGateway";
 import { MockKpi, pointOf, type SecondCounts } from "./mockKpi";
 import {
   ADMIN_COMMANDS,
@@ -71,6 +72,11 @@ class MockEngine {
   kpi = new MockKpi();
   private kpiTicks = 0;
   private stuffing: { from: number; until: number } | null = null;
+  gateway = new MockGateway(
+    createRng(SEED + 19),
+    (address) => [...this.live.values()].find((l) => l.incident.entities.ips.includes(address)),
+    () => this.emit({ type: "gateway", payload: this.gateway.state() }),
+  );
 
   constructor() {
     this.health = this.initialHealth(Date.now());
@@ -81,6 +87,7 @@ class MockEngine {
     const now = Date.now();
     emit({ type: "hello", payload: { serverTime: iso(now) } });
     emit({ type: "health", payload: structuredClone(this.health) });
+    emit({ type: "gateway", payload: this.gateway.state() });
     this.startKpi(now);
 
     // Never an empty screen on first load: a morning's worth of state already exists.
@@ -126,6 +133,7 @@ class MockEngine {
     this.kpi = new MockKpi(this.kpi.thresholds);
     this.kpiTicks = 0;
     this.stuffing = null;
+    this.gateway.reset();
     this.health = this.initialHealth(Date.now());
     this.start(this.emit);
   }
@@ -173,7 +181,7 @@ class MockEngine {
               signals: [],
               fixes: [],
             },
-            ctx: this.makeCtx("credential_stuffing"),
+            ctx: { ...this.makeCtx("credential_stuffing"), accounts: s.accounts },
             pending: [],
             nextSignalAt: Infinity,
             noFix: false,
@@ -256,6 +264,7 @@ class MockEngine {
 
   private tick() {
     const now = Date.now();
+    this.gateway.tick(now);
 
     // Feed stalled or down: nothing new arrives. Health keeps reporting, so the failure shows.
     if (this.health.feed !== "live") {
@@ -695,6 +704,7 @@ export function createMockSource(): DataSource {
     sendDecision(decision: Decision) {
       engine.decide(decision);
     },
+    gateway: engine.gateway,
     // The simulated feed has no accounts: its lines live in this tab and change only the simulation.
     thresholds: {
       get: async () => structuredClone(engine.kpi.thresholds),

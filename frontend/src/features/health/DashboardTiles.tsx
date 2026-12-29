@@ -23,6 +23,7 @@ function whoSummary(inc: Incident | undefined): string {
 export function DashboardTiles({ incident }: { incident?: Incident }) {
   const ranked = useRankedIncidents();
   const selection = useNetra((s) => s.selection);
+  const gateway = useNetra((s) => s.gateway);
   const select = useNetra((s) => s.select);
   const health = useNetra((s) => s.health);
   const now = useNetra((s) => s.now);
@@ -102,7 +103,7 @@ export function DashboardTiles({ incident }: { incident?: Incident }) {
           </span>
         }
       >
-        {health ? <SystemList health={health} now={now} /> : <p className={styles.line}>PENDING</p>}
+        {health ? <SystemList health={health} gateway={gateway} now={now} /> : <p className={styles.line}>PENDING</p>}
       </Tile>
     </div>
   );

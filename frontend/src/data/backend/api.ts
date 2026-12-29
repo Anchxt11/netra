@@ -1,6 +1,6 @@
 // REST calls to the backend API (api/app/routes on the backend branch). Spec: contracts/API_SPEC.md there.
 import type { CrieAnswer, CrieRequest } from "./crie";
-import type { AlertRow, EnrichedEvent, FreshnessReport, JobWire, KpiAlertWire, ModelWire, OpsAlertWire, KpiReport, LoginResponse, ServerHealth } from "./types";
+import type { AlertRow, EnrichedEvent, FreshnessReport, GatewayFixWire, GatewayWire, JobWire, KpiAlertWire, ModelWire, OpsAlertWire, KpiReport, LoginResponse, ServerHealth } from "./types";
 
 export class ApiError extends Error {
   /** HTTP status, or 0 when the server could not be reached at all. */
@@ -8,6 +8,16 @@ export class ApiError extends Error {
   constructor(status: number, message: string) {
     super(message);
     this.status = status;
+  }
+
+  /** The server's own sentence ({"detail": "..."}), when it sent one. */
+  get detail(): string | null {
+    try {
+      const d = (JSON.parse(this.message) as { detail?: unknown }).detail;
+      return typeof d === "string" ? d : null;
+    } catch {
+      return null;
+    }
   }
 }
 
@@ -52,6 +62,14 @@ export function createApi(base: string) {
     /** CRIE's top 3 fixes for one incident (contracts/LIVE_API.md 4.7). 503 while CRIE is loading or failed. */
     crieRecommend: (token: string, body: CrieRequest) =>
       call<CrieAnswer>(base, "/crie/recommend", { method: "POST", body: JSON.stringify(body) }, token),
+    /** The gateways and their fixes (contracts/LIVE_API.md 4.8). 404 on an API without them. */
+    gateway: (token: string) => call<GatewayWire>(base, "/gateway", {}, token),
+    gatewayEffect: (token: string, site: string, addresses: string[]) =>
+      call<{ hours: number; requests: number; failed: number; accounts: number }>(
+        base, `/gateway/effect?${new URLSearchParams([["site", site], ...addresses.map((a) => ["address", a])])}`, {}, token),
+    gatewayApprove: (token: string, body: { site: string; addresses: string[]; action: "slow" | "block"; minutes: number; incident_id: number | null; suggested_by: string | null }) =>
+      call<{ fixes: GatewayFixWire[]; refused: { address: string; why: string }[] }>(base, "/gateway/fixes", { method: "POST", body: JSON.stringify(body) }, token),
+    gatewayUndo: (token: string, id: number) => call<GatewayFixWire>(base, `/gateway/fixes/${id}`, { method: "DELETE" }, token),
     config: (token: string) => call<Record<string, unknown>>(base, "/config", {}, token),
     /** Admin only: 403 for an analyst, 422 for a value the API refuses. */
     putConfig: (token: string, key: string, value: unknown) =>
