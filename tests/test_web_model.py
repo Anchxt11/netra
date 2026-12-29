@@ -45,6 +45,7 @@ def test_requests_for_the_same_page_count_as_one_place():
     assert place("GET", "/api/Products/8")[0] == place("GET", "/api/Products/7")[0]
     assert place("GET", "/rest/products/search?q=apple")[0] == "GET /rest/products/search?q"
     assert place("GET", "/assets/public/images/products/apple.jpg")[0] == "GET /assets/public/images/products/*.jpg"
+    assert place("GET", "/assets/public/images/products/apple-1x.avif")[0] == "GET /assets/public/images/products/*.avif"
 
 
 def test_what_is_measured():
@@ -115,6 +116,12 @@ def play(scorer, rows):
         a, b = scorer.batch(by_second[s], now + s)
         alerts, scores = alerts + a, scores + b
     return alerts, scores
+
+
+def test_the_dashboard_gets_the_exam_results(model):
+    from ml_scorer.web import exam_results
+    r = exam_results(model.bundle)
+    assert r and 0 <= r["recall"] <= 1 and 0 <= r["false_alarms"] <= 1 and r["rows"] > 100
 
 
 def test_an_ordinary_visit_raises_nothing(scorer):

@@ -7,6 +7,7 @@ for another one would mean nothing. A new site needs its own model, or runs on t
 import json
 import logging
 import uuid
+from pathlib import Path
 
 from ml.web.features import Windows
 
@@ -15,6 +16,20 @@ from .core import AI_ALERT_COOLDOWN_S, utc_iso
 STREAM = "web_visitors"
 
 log = logging.getLogger("ml-scorer.web")
+
+
+def exam_results(bundle: Path) -> dict | None:
+    """The model's exam (ml/web/train.py), in the shape of GET /models. No precision: that depends on how many of the
+    visits are attacks, and the exam's share is not a real site's."""
+    try:
+        m = json.loads((bundle / "metrics.json").read_text(encoding="utf-8"))
+        r = m["contenders"][m["model"]]
+        attacks, harmless = r["all attacks"], r["harmless visits"]
+    except (OSError, ValueError, KeyError):
+        return None
+    return {"source": "model-export", "split": "exam: new recording, used once", "rows": attacks["of"] + harmless["of"],
+            "precision": None, "recall": attacks["share"], "f1": None, "pr_auc": None, "per_class": None,
+            "false_alarms": harmless["share"]}
 
 
 class WebScorer:

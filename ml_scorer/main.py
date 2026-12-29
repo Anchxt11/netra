@@ -22,7 +22,7 @@ from confluent_kafka import Consumer, Producer, TopicPartition
 from ml.atde.predict import ATDE
 from ml.web.model import WebModel
 from .core import Scorer, utc_iso
-from .web import WebScorer
+from .web import WebScorer, exam_results
 
 BOOTSTRAP = os.getenv("KAFKA_BOOTSTRAP", "redpanda:9092")
 TOPICS = [t.strip() for t in os.getenv("INPUT_TOPICS", "events.enriched,flows.raw").split(",") if t.strip()]
@@ -98,19 +98,6 @@ def metrics_summary(bundle: Path) -> dict | None:
             "per_class": None, "xgboost": m.get("xgboost")}
 
 
-def web_metrics(bundle: Path) -> dict | None:
-    """The web model's own test results (ml/web/train.py), in the same shape. It has no fixed precision: that depends
-    on how many attacks there are among the visits."""
-    try:
-        m = json.loads((bundle / "metrics.json").read_text(encoding="utf-8"))
-        r = m["contenders"][m["model"]]
-    except (OSError, ValueError, KeyError):
-        return None
-    return {"source": "model-export", "split": "attacks built to slip past the rules, never trained on",
-            "rows": r["evasion attacks"]["of"], "precision": None, "recall": r["evasion attacks"]["share"], "f1": None,
-            "pr_auc": None, "per_class": None, "false_alarms": r["new ordinary visits"]["share"]}
-
-
 class Heartbeat:
     def __init__(self, models: list[dict]):
         """models: one {name, model_id, version, trained_at, metrics, totals, waiting} each; `totals` is the scorer's own
@@ -161,7 +148,7 @@ def load_web() -> tuple[WebScorer | None, dict]:
         model = WebModel()
         web = WebScorer(model)
         return web, {"name": "WEB", "model_id": model.model_id, "version": model.version, "trained_at": model.info["trained_at"],
-                     "metrics": web_metrics(model.bundle), "totals": web.totals,
+                     "metrics": exam_results(model.bundle), "totals": web.totals,
                      "waiting": f"Running; no visits to {model.site} yet."}
     except Exception as e:
         log.exception("the web model could not be loaded")
