@@ -18,7 +18,7 @@ Power BI Desktop ──5432 (lead's IP only)──► Postgres, as the read-only
 ```
 - **Open to the internet:** 80 (redirects to HTTPS) and 443, both Caddy. Caddy gets the certificate from Let's Encrypt by itself; `<ip>.sslip.io` is a free DNS name that resolves to that IP.
 - **Open to one address, and only while Power BI needs it:** 5432, with `POSTGRES_BIND=0.0.0.0` in `.env` and an Azure network security group (NSG) rule for the lead's public IP. 22 (SSH) is open only to the deploying laptop's IP.
-- **Not reachable from outside:** the API, Redpanda Console, Redpanda, ClickHouse, Postgres and the lab's nginx are bound to `127.0.0.1` (`docker-compose.yaml`). Juice Shop and the attackers sit on an internal Docker network with no outside access.
+- **Not reachable from outside:** the API, Redpanda Console, Redpanda, ClickHouse, Postgres and the lab's gateway are bound to `127.0.0.1` (`docker-compose.yaml`). Juice Shop and the attackers sit on an internal Docker network with no outside access.
 - Two layers: the NSG blocks every port it doesn't list, and the compose file doesn't publish the internal ports in the first place. Docker's published ports skip the VM's own firewall (ufw), so the NSG is the one that counts.
 - One address for the dashboard and the API means no CORS problems; `CORS_ORIGINS` is still set to that address only.
 

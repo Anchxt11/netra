@@ -3,6 +3,8 @@
 > The first section comes from `python ml/model1/build_calibration.py` and `python ml/atde/eval_calibration.py` (2026-10-08). The second comes from `python ml/atde/eval_replay.py` (2026-10-07 06:43 UTC). Only numbers from these runs appear here.
 > Re-running `eval_replay.py` rewrites this whole file: copy the sections above "Earlier run" back afterwards.
 
+The model that watches **web visitors** has its own page: [ML_WEB.md](ML_WEB.md). This one is about model 1 (firewall and network logs) and model 2 (the fix recommender).
+
 ## Read this first
 - **"Benign" below means "not labelled malicious".** All 57,758 test rows are blocked connections (AWS `REJECT`, Cisco `Deny`), labelled `suspicious` (53,934) or `malicious` (3,824). None is labelled benign, so nothing here measures false alarms on normal traffic.
 - **Don't quote "99.2% of incidents detected" on its own.** The model flags 31% of all rows to get there, and 85% of those flags are not malicious. On AWS, flagging rows at random catches more incidents.

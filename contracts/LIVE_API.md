@@ -638,13 +638,13 @@ Answer: every fix that should be in force at that site, so a gateway that restar
 | `host` | string | the event's | the event's | **new** (ask 2, B2) |
 | `class` | string or `null` | `null` | the bundle's class name, or `"anomaly"` | **new** (B2) |
 | `probability` | 0 to 1, or `null` | `null` | the classifier's probability for `class` | **new** (B2) |
-| `anomaly_score` | 0 to 1, or `null` | `null` | the Isolation Forest score | **new** (B2) |
+| `anomaly_score` | 0 to 1, or `null` | `null` | the Isolation Forest score; from the web model, how unusual the visitor is, with 0.5 exactly on its alert line | **new** (B2) |
 | `reasons` | list, or `null` | `null` | the top 3 reasons, largest first | exists (B2) |
 | `risk_score` | 0 to 1, or `null` | `null` | the anomaly score clamped to 0..1, so a rule's incident gets the model's risk | exists (B2) |
 | `rule_flagged` | bool, or absent | absent | true when a rule already flagged the same event: the model's view attached to it | exists (B2) |
 
 - `ip`, `user` and `host` go on **every** alert, rules included (ask 2 in `frontend/docs/BACKEND_INTEGRATION.md`). Then the dashboard can group alerts without looking up their events, including after a reload. When `event_ids` has several events, they come from the first one.
-- `class` is a class name from the bundle (the ML team confirms the list, B0). It is `"anomaly"` when the anomaly detector fires but the classifier names no attack class. The dashboard maps classes to its attack types; an AI-only alert with no known class becomes "Unusual activity" (build plan decision 3).
+- `class` is a class name from the bundle (the ML team confirms the list, B0). It is `"anomaly"` when the anomaly detector fires but the classifier names no attack class. The dashboard maps classes to its attack types. An alert with no known class and no open incident to join becomes "Unusual activity" when it comes from the web model, and nothing when it comes from ATDE.
 - Each reason is `{"feature", "value", "baseline", "contribution", "sentence"}`:
   - `feature`: the bundle's feature name.
   - `value`: this event's value.

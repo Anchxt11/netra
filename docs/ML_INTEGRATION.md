@@ -28,7 +28,7 @@ Model 1 reads **network flow records**: one row per connection, as an AWS VPC fl
 | `stream_name` aws_vpc_flow_log or cisco_asa | the log type | **no** (we have `source`: juice-shop, web, auth…) |
 | source IP (window key, `dir_*`) | flow `srcaddr` / ASA src | yes: `ip` |
 | destination IP (`ndst_*`, `dir_*`) | flow `dstaddr` / ASA dst | **no**: only `host` ("juice-shop"), a name, not an address |
-| destination port (`dst_port_wellknown`, `nports_*`, `dst_port_logfreq`) | flow `dstport` / ASA dst port | **no** (always 80 behind nginx, never recorded) |
+| destination port (`dst_port_wellknown`, `nports_*`, `dst_port_logfreq`) | flow `dstport` / ASA dst port | **no** (always 80 behind the gateway, never recorded) |
 | protocol (`proto_tcp/udp/icmp`) | flow `protocol` / ASA proto | **no** (always TCP for HTTP, never recorded) |
 | `packets` | flow `packets` | **no** |
 | `bytes` | flow `bytes`, both directions | partly: `bytes_out` is the response body only |
@@ -132,6 +132,6 @@ Their `Detector.score_event` in `src/score.py` no longer scores rule-flagged eve
 ### 6. Human Review and Evaluation Status
 - **No human-labelled evaluation yet; the planned next step is two independent reviewers labelling a gold set.**
 - CRIE accuracy numbers are not claimed because independent human evaluation has not yet been performed.
-- **Human approval required:** CRIE only recommends; it never carries out an action. Every response explicitly carries `human_approval_required: true`.
+- **Human approval required:** CRIE only recommends; it never carries out an action itself. Two of its fixes, slowing an address down and blocking it, are carried out by the site's gateway once an analyst approves ([GATEWAY.md](GATEWAY.md)). Every response explicitly carries `human_approval_required: true`.
 - **Safety fixes enabled by default:** Severity mapper (normalizing 1..5, string numbers, and severity names), benign suppression (suppressing automated remediation when Model 1 classifies an event as benign), unknown $\rightarrow$ manual review fallback, and human approval required in the response.
 

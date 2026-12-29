@@ -87,6 +87,8 @@ if ($scheme = http) {
 
 ## What it can't do
 - **It doesn't repair the hole.** It buys time. The bug in the site still has to be fixed.
+- **Slowing down does nothing to a slow attacker.** It allows 30 requests at once and then one every two seconds (the shop's setting). An attacker opening other people's records at less than one a second made 41 requests in the 50 seconds after it was slowed down, and all 41 were answered. Blocking stops those.
+- **One approval reaches at most 50 addresses.** With more, the dashboard says how many stay as they are.
 - **An attacker can change address.** Then it's a new incident, and a new decision.
 - **A block reaches everyone behind that address.** That's why the effect is shown first and every fix ends by itself.
 - **The site now depends on the gateway being up.** If it fails, point the address back at the site.

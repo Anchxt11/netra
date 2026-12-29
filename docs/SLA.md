@@ -62,11 +62,13 @@ Real HTTP traffic only: `make lab`, wait for the lab to settle, note the counts 
 
 | hop | command (repo root, with the stack running) |
 |---|---|
-| nginx log lines | `docker compose --profile lab exec nginx sh -c 'wc -l < /var/log/nginx/netra.json'` |
-| `events.lab`, `events.raw`, `events.enriched` | `docker compose exec redpanda rpk topic describe events.lab -p` (and the same for `events.raw`, `events.enriched`): add up the high watermarks of the 3 partitions |
-| rows and unique events in ClickHouse | `docker compose exec clickhouse clickhouse-client -u netra --password netra -q "SELECT count(), uniqExact(event_id) FROM netra.events WHERE source = 'juice-shop'"` |
+| gateway log lines | `docker compose --profile lab exec gateway sh -c 'wc -l < /var/log/netra/netra-juice-shop.json'` |
+| `events.gateway`, `events.raw`, `events.enriched` | `docker compose exec redpanda rpk topic describe events.gateway -p` (and the same for `events.raw`, `events.enriched`): add up the high watermarks of the 3 partitions |
+| rows and unique events in ClickHouse | `docker compose exec clickhouse clickhouse-client -u netra --password netra -q "SELECT count(), uniqExact(event_id) FROM netra.events WHERE host = 'juice-shop'"` |
 
 Pass: unique event_ids in ClickHouse ≈ N, with no unexpected loss between hops. `count()` can briefly exceed `uniqExact(event_id)` after a processor restart: that is a replayed event, which `ReplacingMergeTree` merges away later.
+
+Measured on 7 October 2026, when a plain nginx stood in the gateway's place and `events.gateway` was called `events.lab`:
 
 | run | requests N (nginx lines added) | events.lab | events.raw | events.enriched | ClickHouse unique event_ids | ClickHouse rows | lost | pass |
 |---|---|---|---|---|---|---|---|---|
