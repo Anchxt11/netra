@@ -98,7 +98,7 @@ if ($scheme = http) {
 - **The AI model that watches web visitors knows only the site it was trained on.** A new site runs on the rules until it has a model of its own: [ML_WEB.md](ML_WEB.md).
 - **One company per NETRA.** Accounts, data and the gateways' key aren't separated between companies.
 
-**Next, with a real company:** sending the gateway's lines from their network to NETRA over the internet. Fetching approved fixes already works that way, but the lines are read from a shared disk today, so the gateway and NETRA have to be on one machine.
+**Next, with a real company:** sending the gateway's lines from their network to NETRA over the internet. Fetching approved fixes already works that way, but the lines are read from a shared disk today, so the gateway and NETRA have to be on one machine. It's step 1 of [the plan](FUTURE_PLAN.md).
 
 ## How it's built
 | part | where |
