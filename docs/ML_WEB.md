@@ -38,9 +38,9 @@ We corrected the first one after the exam: pictures, scripts, styles and fonts n
 
 The first 20 of them showed the fault in the rule above: "100 requests in a minute" flagged 5. With the corrected rule, the same requests set off none, and neither did the five visits that came after it.
 
-**Every attack once, live** ([`ml/web/live_check.py`](../ml/web/live_check.py)): all 23 attack types started together, with 40 ordinary visitors in the shop. The AI raised an alert on 20 of them and missed the same three as in the exam. The rules fired on 10. The fast attacks had their alert 2 to 5 seconds after their first request, most others within half a minute, the four slowest after 48 to 91 seconds. Ordinary visitors used 103 addresses, and none got an AI alert.
+**Every attack once, live** ([`ml/web/live_check.py`](../ml/web/live_check.py)): all 23 attack types within five minutes, 21 of them at the same time, with 40 ordinary visitors in the shop. The AI raised an alert on 20 of them and missed the same three as in the exam. The rules fired on 10. The fast attacks had their alert 2 to 5 seconds after their first request, most others within half a minute, the four slowest after 48 to 91 seconds. Ordinary visitors used 103 addresses, and none got an AI alert.
 
-**From the alert to a stopped attacker.** Someone guesses discount codes, which no rule covers. The AI's alert opened an incident, "Block" was approved in the dashboard, and 1.6 seconds later the gateway had it in force: the attacker's answers changed from "no such code" to "refused". How that works: [GATEWAY.md](GATEWAY.md).
+**From the alert to a stopped attacker.** Someone guesses discount codes, which no rule covers. The AI's alert came 14 seconds after the first request and opened an incident. "Block" was approved in the dashboard, and 1.2 seconds later the gateway had it in force: the attacker's answers changed from "no such code" to "refused". How that works: [GATEWAY.md](GATEWAY.md).
 
 ## How it works
 1. A visitor is one address. Every second, the model looks at what each active visitor did in the last five minutes.
