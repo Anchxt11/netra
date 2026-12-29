@@ -71,7 +71,7 @@ No prompt in the build plan builds the server's `traffic` message yet (A1 built 
 - **Units.** Rates are ratios from 0 to 1, not percentages. Bytes are bytes. Durations carry their unit in the field name (`_ms`, `_seconds`).
 - **`null` means not measured or not known.** The dashboard shows PENDING for it. Never send 0 for unknown.
 - **`"-"` as a user** means no account (the simulator's convention). The dashboard treats it as unknown.
-- **Lab capture vs simulated feed.** An event with `source: "juice-shop"` (and `host: "juice-shop"`) was captured from the Juice Shop lab (`make lab`); any other source came from the simulator. The dashboard labels the first "Lab capture" and the second "Simulated feed" (build plan C2). Alerts carry the event's `event_ids`, so the same label follows them to incidents.
+- **Real requests vs simulated feed.** An event with `source: "gateway"` is a real request that passed a site's gateway (`gateway/`), and `host` is that site's name (`juice-shop` in `make lab`); any other source came from the simulator. The dashboard labels the first "Lab capture" and the second "Simulated feed" (build plan C2). Alerts carry the event's `event_ids`, so the same label follows them to incidents.
 - **Errors** are FastAPI's: an HTTP status and `{"detail": "<message>"}`. 401 = not signed in or token expired (sign in again). 403 = wrong role. 404 = not found. 409 = conflict. 422 = bad request body. 503 = ClickHouse unavailable.
 - **A new route answering 404** means this API build does not have it yet. The dashboard shows PENDING, not an error. This lets the dashboard ship before the backend.
 - **WebSocket envelope.** Every message is `{"type": "<type>", "data": <data>, "server_ts": "<time>"}`, sometimes with extra top-level fields (`dropped` on `events`). `pong` has no `data`. Clients ignore types they do not know, so the backend can add a type before the dashboard reads it.
@@ -513,8 +513,8 @@ Which models are running, from what `ml-scorer` reports and from each bundle's o
   "server_ts": "2026-10-07T09:21:05.020000+00:00"
 }
 ```
-- `name` is `ATDE` or `CRIE`. Both are always listed.
-- `model_id` is exactly the `model` value on that model's alerts (`atde-<version>`).
+- `name` is `ATDE`, `WEB` (the web visitor model, docs/ML_WEB.md) or `CRIE`. All three are always listed.
+- `model_id` is exactly the `model` value on that model's alerts (`atde-<version>`, `web-<version>`).
 - `status`:
   - `pending`: no bundle loaded. ATDE until B2 runs; CRIE while the API is still loading it (about 13 s after start).
   - `ready`: loaded, with a heartbeat less than 15 s old.
@@ -533,7 +533,7 @@ Which models are running, from what `ml-scorer` reports and from each bundle's o
 ---
 
 ### 4.7 `POST /crie/recommend` (R2): CRIE's fixes for one incident
-CRIE (model 2) **only recommends**: the answer is a list for an analyst, and nothing is ever carried out. "Approve fix" records the decision; a person does the fix.
+CRIE (model 2) **only recommends**: the answer is a list for an analyst. "Approve fix" records the decision and a person does the fix, except for `rate_limit_traffic` and `block_source_ip` on a site with a connected gateway: approving those sends them to the gateway (4.8).
 
 Request (signed in, any role), the R0 input shape:
 ```json
@@ -578,6 +578,49 @@ Errors:
 - 422 for a body outside the R0 shape.
 - **503 while CRIE is loading or if it failed to load**, with the reason in `detail`. The API itself stays up, and `GET /models` shows CRIE `pending` or `failed` with the same reason.
 
+### 4.8 The gateway: approved fixes that NETRA carries out (`docs/GATEWAY.md`)
+Two fixes only, `slow` and `block`, each for one address at one site and for a limited time. The API keeps the list; each site's gateway asks for its part every 2 s.
+
+For people (signed in, analyst or admin):
+
+| call | does |
+|---|---|
+| `GET /gateway` | the state: `{"sites": [...], "fixes": [...]}`, below |
+| `GET /gateway/effect?site=juice-shop&address=172.30.0.10&address=...` | what those addresses (1 to 50) did there in the last 24 h: `{"hours": 24, "requests": 412, "failed": 398, "accounts": 2, "last_5_min": 400}`. `accounts` = different accounts that signed in from there. 503 without ClickHouse |
+| `POST /gateway/fixes` | approve: `{"site", "addresses" (1 to 50), "action": "slow" or "block", "minutes" (1 to 1440, default 60), "incident_id", "suggested_by"}`. 201: `{"fixes": [...], "refused": [{"address", "why"}]}` |
+| `DELETE /gateway/fixes/{id}` | undo: the fix, now ended. 404 when it is not in force any more |
+
+`POST /gateway/fixes` answers 409 with a sentence in `detail` when nothing was put on the list: the site has no connected gateway, every address is on its never-touch list or is no visitor's address, or 500 fixes are already in force there. A new fix for an address replaces the one it had.
+
+The `gateway` message carries the same state, whole, whenever anything but `last_seen_at` changed:
+```json
+{
+  "type": "gateway",
+  "data": {
+    "sites": [{"site": "juice-shop", "version": "1.0", "never_touch": ["172.30.0.100"], "slow_rate": "30r/m",
+               "last_seen_at": "2026-12-27T10:00:04.120000+00:00", "status": "connected"}],
+    "fixes": [{"id": 12, "site": "juice-shop", "address": "172.30.0.10", "action": "block", "incident_id": 481,
+               "suggested_by": null, "approved_by": "analyst", "approved_at": "2026-12-27T09:55:01.000000+00:00",
+               "expires_at": "2026-12-27T10:55:01.000000+00:00", "in_force_at": "2026-12-27T09:55:02.400000+00:00",
+               "ended_at": null, "ended_by": null, "stopped": 1204}]
+  },
+  "server_ts": "2026-12-27T10:00:04.130000+00:00"
+}
+```
+- `status` is `offline` after 15 s without a call. `fixes`: in force first, then those that ended in the last hour, newest first.
+- `in_force_at` is set when the gateway says so. Until then the fix is approved, not in force.
+- `ended_by` is a username, `"<username> (replaced)"`, or `"time"`. `suggested_by` is the CRIE version that recommended it, or `null` when the analyst chose it.
+
+For gateways: `POST /gateway/sync` with `Authorization: Bearer <gateway key>` (401 otherwise; this key opens no other route).
+```json
+{"site": "juice-shop", "version": "1.0", "never_touch": ["172.30.0.100"], "slow_rate": "30r/m", "active": [12], "stopped": {"12": 1204}}
+```
+Answer: every fix that should be in force at that site, so a gateway that restarts or misses a call is right again at the next one:
+```json
+{"fixes": [{"id": 12, "address": "172.30.0.10", "action": "block", "seconds_left": 3297}]}
+```
+`stopped` counts since the fix came into force (totals, so a repeated report changes nothing). `seconds_left`, not a time of day, so the two clocks don't have to agree.
+
 ## 5. Alerts and incidents: the fields ATDE adds
 
 ### 5.1 The alert on Redpanda topic `alerts` (processor and `ml-scorer` to the API)
@@ -585,7 +628,7 @@ Errors:
 |---|---|---|---|---|
 | `alert_id` | string | uuid | uuid | exists |
 | `rule_id` | string or `null` | the rule's id | `null` | exists |
-| `model` | string or `null` | `null` | `"atde-<version>"` | exists |
+| `model` | string or `null` | `null` | `"atde-<version>"` or `"web-<version>"` | exists |
 | `title` | string or `null` | `null` today; the processor could send the rule's YAML title | `null` | exists |
 | `severity` | `low`, `medium`, `high`, `critical` | the rule's | from the table below | exists |
 | `event_ids` | string[] | the event | the scored event(s) | exists |

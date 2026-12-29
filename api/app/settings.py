@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     analyst_username: str = "analyst"
     analyst_password: str = "analyst12345"
 
+    gateway_key: str = ""              # what the gateways show to ask for their fixes; empty: made at the first start
+    gateway_key_file: str = "/run/netra/gateway.key"  # and kept here, for a gateway on this machine
+
     cors_origins: str = "*"            # comma separated
     ws_flush_ms: int = 250             # event batching interval
     ws_max_events_per_push: int = 200  # cap per push; extras are counted in `dropped`

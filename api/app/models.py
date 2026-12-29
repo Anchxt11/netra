@@ -1,5 +1,5 @@
-"""`models` (contracts/LIVE_API.md 4.6): ATDE from ml-scorer's heartbeat row (Postgres ml_models),
-CRIE pending. Broadcast whenever anything but the heartbeat time and the rate changes."""
+"""`models` (contracts/LIVE_API.md 4.6): ATDE and WEB from ml-scorer's heartbeat rows (Postgres ml_models),
+CRIE from the API itself. Broadcast whenever anything but the heartbeat time and the rate changes."""
 import asyncio
 import logging
 from datetime import datetime, timedelta, timezone
@@ -20,19 +20,21 @@ PENDING = {"model_id": None, "version": None, "status": "pending", "trained_at":
 
 async def current() -> list[dict]:
     try:
-        row = await get_pool().fetchrow("SELECT * FROM ml_models WHERE name = 'ATDE'")
+        rows = {r["name"]: dict(r) for r in await get_pool().fetch("SELECT * FROM ml_models")}
     except asyncpg.UndefinedTableError:
-        row = None
-    if row is None:
-        atde = {**PENDING, "name": "ATDE", "detail": "ml-scorer has not started yet."}
-    else:
-        r = dict(row)
-        fresh = r["last_heartbeat_at"] and datetime.now(timezone.utc) - r["last_heartbeat_at"] < STALE_AFTER
-        atde = {"name": "ATDE", "model_id": r["model_id"], "version": r["version"],
-                "status": "ready" if fresh else "offline", "trained_at": r["trained_at"], "loaded_at": r["loaded_at"],
-                "last_heartbeat_at": r["last_heartbeat_at"], "detail": r["detail"], "metrics": r["metrics"],
-                "scored_per_sec": r["scored_per_sec"]}
-    return [atde, crie.model_entry()]  # CRIE lives in the API itself (app/crie.py)
+        rows = {}
+    return [_entry("ATDE", rows), _entry("WEB", rows), crie.model_entry()]  # CRIE lives in the API itself (app/crie.py)
+
+
+def _entry(name: str, rows: dict[str, dict]) -> dict:
+    r = rows.get(name)
+    if r is None:
+        return {**PENDING, "name": name, "detail": "ml-scorer has not started yet."}
+    fresh = r["last_heartbeat_at"] and datetime.now(timezone.utc) - r["last_heartbeat_at"] < STALE_AFTER
+    status = "offline" if not fresh else "failed" if r["loaded_at"] is None else "ready"
+    return {"name": name, "model_id": r["model_id"], "version": r["version"], "status": status,
+            "trained_at": r["trained_at"], "loaded_at": r["loaded_at"], "last_heartbeat_at": r["last_heartbeat_at"],
+            "detail": r["detail"], "metrics": r["metrics"], "scored_per_sec": r["scored_per_sec"]}
 
 
 def _comparable(models):

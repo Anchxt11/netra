@@ -2,7 +2,8 @@
 
 The engine takes about 13 s to load, so the API starts at once and the endpoint answers 503 until it
 is ready. If it fails to load, the API keeps running: the endpoint answers 503 with the reason and
-GET /models lists CRIE as `failed`. CRIE only recommends; nothing is ever carried out.
+GET /models lists CRIE as `failed`. CRIE only recommends; what an analyst approves is carried out by a
+person, or by the site's gateway (gateway.py).
 """
 import asyncio
 import json

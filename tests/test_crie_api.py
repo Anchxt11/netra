@@ -32,6 +32,10 @@ class NoTablePool:
             return {"id": 2, "username": "analyst", "role": "analyst"} if a == (2,) else None
         raise asyncpg.UndefinedTableError("ml_models")
 
+    async def fetch(self, query, *a):
+        import asyncpg
+        raise asyncpg.UndefinedTableError("ml_models")
+
 
 @pytest.fixture(scope="module")
 def client():

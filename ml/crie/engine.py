@@ -8,7 +8,7 @@ which loads crie_model.joblib once) and changes nothing in it. It only translate
 into the engine's call and the engine's answer into R0's output.
 
 CRIE ONLY RECOMMENDS. Nothing here, or in the engine, carries out an action: the answer is a list
-for an analyst, who approves or rejects it, and a person does the fix.
+for an analyst, who approves or rejects it. A person does the fix, or the site's gateway (docs/GATEWAY.md).
 
 Not the ML team's final version: the files have no VERSION, model_card.md, metrics.json or
 samples.jsonl yet, so the version names the artifact by its hash, and nothing can be checked
