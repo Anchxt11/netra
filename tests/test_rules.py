@@ -140,6 +140,32 @@ def test_http_flood_window():
     assert any(h.rule_id == 'http_flood' for h in hits)
 
 
+def _fired_by(paths, every):
+    """The rules that one address sets off by asking for these paths, one every so many seconds."""
+    e = RuleEngine.from_directory(RULES)
+    x = {'event_type': 'http_request', 'ip': '10.0.0.92', 'user': '-', 'status': 'success', 'http_status': 200}
+    return {h.rule_id for i, path in enumerate(paths) for h in e.evaluate({**x, 'path': path}, now=i * every)}
+
+
+def test_a_pages_pictures_and_scripts_are_not_excessive_requests():
+    page = ['/', '/main.js', '/styles.css?v=3', '/media/font.woff2', '/api/Products'] + [f'/images/{i}.avif' for i in range(45)]
+    assert _fired_by(page * 3, every=0.3) == set()  # 150 requests in 45 s, 6 of them for something
+
+
+def test_a_hundred_real_requests_in_a_minute_are_excessive():
+    assert _fired_by([f'/api/Products/{i}' for i in range(99)], every=0.3) == set()
+    assert _fired_by([f'/api/Products/{i}' for i in range(100)], every=0.3) == {'excessive_requests'}
+
+
+def test_a_file_name_elsewhere_in_the_address_does_not_hide_a_request():
+    for path in ('/api/Users?x=.png', '/api/Users?next=/logo.png', '/logo.png/../api/Users', '/api/Users%2Epng', '/api/users.pngs'):
+        assert _fired_by([path] * 100, every=0.3) >= {'excessive_requests'}, path
+
+
+def test_a_flood_of_pictures_is_still_a_flood():
+    assert _fired_by(['/images/logo.png'] * 200, every=0.1) == {'http_flood'}
+
+
 # --------------------------------------------------------------------------- modifier unit tests
 
 def test_modifier_equals():

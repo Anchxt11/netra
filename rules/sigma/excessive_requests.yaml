@@ -1,8 +1,11 @@
 id: excessive_requests
 title: Excessive HTTP requests from one IP
 severity: medium
+# A page's pictures, scripts, styles and fonts don't count. One page can load dozens, so people who only looked around
+# a shop went over 100. A flood of files still trips http_flood, which counts everything.
 detection:
   event_type: http_request
+  path|regex: '^(?![^?]*\.(js|css|map|png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf)(\?|$))'
 condition: all
 timeframe: 60
 count: 100
