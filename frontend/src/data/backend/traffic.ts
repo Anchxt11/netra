@@ -1,5 +1,6 @@
 // The live monitor on the real backend: every event the API streams counts (normal or flagged),
 // and a few of each second's events go into the feed list, flagged ones first.
+import { mergeFeed } from "../../lib/feed.ts";
 import { formatBytes } from "../catalog.ts";
 import type { FeedEvent, TrafficSecond } from "../types";
 import { BACKEND_RULES, WATCHLIST, WATCHLIST_RULE } from "./rules.ts";
@@ -53,17 +54,17 @@ export class TrafficMeter {
     this.normal += dropped; // unseen, so counted as normal: the honest guess for the chart
   }
 
-  /** A real model flagged this event. */
+  /** A real model flagged this event. One that a rule flagged keeps the rule's tag, which names the attack. */
   addAi(ev: EnrichedEvent | undefined, score?: number) {
     this.ai += 1;
-    if (ev && this.flagged.length < SAMPLE_FLAGGED) {
+    if (ev && !ev.rule_hits?.length && this.flagged.length < SAMPLE_FLAGGED) {
       this.flagged.push(feedEvent(ev, { by: "ai", label: score !== undefined ? `AI ${score.toFixed(2)}` : "AI" }));
     }
   }
 
   /** Once a second: this second's counts and sample, then start the next second. */
   flush(now: number): { second: TrafficSecond; events: FeedEvent[] } {
-    const events = [...this.flagged, ...this.plain].sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts));
+    const events = mergeFeed(this.flagged, this.plain, SAMPLE_FLAGGED + SAMPLE_NORMAL);
     const second = { t: new Date(now).toISOString(), normal: this.normal, rule: this.rule, ai: this.ai };
     this.normal = this.rule = this.ai = 0;
     this.flagged = [];

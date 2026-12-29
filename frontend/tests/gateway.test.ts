@@ -20,13 +20,14 @@ const incident = (hosts: string[], ips: string[]) => ({ id: "I1", status: "open"
 const attack = incident(["juice-shop"], ["172.30.0.10"]);
 
 test("the fixes are offered only where a connected gateway can carry them out", () => {
-  assert.deepEqual(targetOf(attack, gatewayFromApi(wire())), { site: "juice-shop", addresses: ["172.30.0.10"] });
+  assert.deepEqual(targetOf(attack, gatewayFromApi(wire())), { site: "juice-shop", addresses: ["172.30.0.10"], left: 0 });
   assert.equal(targetOf(attack, null), null); // the simulated feed, or an API without gateways
   assert.equal(targetOf(attack, gatewayFromApi(wire([], "offline"))), null);
   assert.equal(targetOf(incident(["web-01"], ["10.0.0.1"]), gatewayFromApi(wire())), null); // another site
   assert.equal(targetOf(incident(["juice-shop"], []), gatewayFromApi(wire())), null); // nobody to stop
   const many = incident(["juice-shop"], Array.from({ length: 80 }, (_, i) => `10.0.0.${i}`));
-  assert.equal(targetOf(many, gatewayFromApi(wire()))?.addresses.length, 50);
+  const target = targetOf(many, gatewayFromApi(wire()));
+  assert.deepEqual([target?.addresses.length, target?.left], [50, 30]); // the panel says that 30 are left
 });
 
 test("only CRIE's own two actions are carried out; the rest stay advice", () => {
@@ -56,7 +57,7 @@ test("slow first, then block; and both again once nothing is in force", () => {
 });
 
 test("the effect is said in plain words before approving", () => {
-  const t = { site: "juice-shop", addresses: ["172.30.0.10"] };
+  const t = { site: "juice-shop", addresses: ["172.30.0.10"], left: 0 };
   assert.equal(
     effectSentence(t, { hours: 24, requests: 1412, failed: 1398, accounts: 0 }),
     "In the last 24 hours 172.30.0.10 made 1,412 requests to juice-shop, 1,398 refused or failed. Nobody signed in from there.",

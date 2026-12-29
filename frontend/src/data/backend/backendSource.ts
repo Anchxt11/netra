@@ -3,7 +3,7 @@
 // so nothing in the UI changes with the source.
 import type { ConnectionStatus, DataSource, Decision, ServerMessage } from "../source";
 import { ApiError, createApi } from "./api";
-import { Correlator } from "./correlate";
+import { Correlator, inOrder } from "./correlate";
 import { CrieClient, withAnswer } from "./crie";
 import type { Incident } from "../types";
 import { HealthTracker } from "./health";
@@ -183,8 +183,11 @@ export function createBackendSource({ apiUrl, wsUrl, getToken }: Options): DataS
         try {
           const [events, alerts] = await Promise.all([api.recentEvents(token), api.recentAlerts(token)]);
           if (stopped) return;
-          corr.addEvents(events.map(normalise).reverse(), now()); // the API returns newest first
-          for (const row of [...alerts].reverse()) alert(row, false);
+          for (const past of inOrder(events.map(normalise), alerts)) {
+            if ("event" in past) corr.addEvents([past.event], now());
+            else alert(past.alert, false);
+          }
+          corr.tick(now()); // what ran out long ago doesn't show up first
         } catch (e) {
           if (e instanceof ApiError && e.status === 401) unauthorized();
           // Otherwise carry on live: history is a nice-to-have.

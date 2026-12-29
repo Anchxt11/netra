@@ -12,6 +12,7 @@ import {
   type ServerMessage,
   type ThresholdControl,
 } from "../data/source";
+import { mergeFeed } from "../lib/feed";
 import { rankIncidents } from "../lib/rank";
 import { formatHM } from "../lib/time";
 import { CRIE_ID, DO, MINUTES, type GatewayAction, type Target, who } from "../lib/gateway";
@@ -270,7 +271,7 @@ function apply(msg: ServerMessage) {
     case "traffic":
       useNetra.setState((s) => ({
         traffic: [...s.traffic, msg.payload.second].slice(-TRAFFIC_SECONDS),
-        feed: msg.payload.events.length ? [...msg.payload.events, ...s.feed].slice(0, FEED_LENGTH) : s.feed,
+        feed: msg.payload.events.length ? mergeFeed(msg.payload.events, s.feed, FEED_LENGTH) : s.feed,
       }));
       break;
     case "kpi":

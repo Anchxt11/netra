@@ -50,13 +50,13 @@ export function reasonText(r: ModelReason): string {
 }
 
 /**
- * "AI engine: doesn't behave like the shop's ordinary visitors. What stands out: 14 failed logins, ..."
- * No percentage: every alert is past the line 1 in 100 ordinary visits crossed, so it would always read 99%.
+ * "AI engine: doesn't behave like the site's ordinary visitors. What stands out: 14 failed logins, ..."
+ * No percentage: every alert is past a line that 1 in 100 of the visits that set it went over, so it would always read 99%.
  */
 function webSentence(v: ModelView, hits: number): string {
   const reasons = (v.reasons ?? []).slice(0, 3).map((r) => r.sentence).filter(Boolean);
   const why = reasons.length ? `. What stands out: ${reasons.join(", ")}` : "";
-  return `AI engine: doesn't behave like the shop's ordinary visitors${why}${hits > 1 ? ` (${hits} times)` : ""}`;
+  return `AI engine: doesn't behave like the site's ordinary visitors${why}${hits > 1 ? ` (${hits} times)` : ""}`;
 }
 
 export interface ModelView {

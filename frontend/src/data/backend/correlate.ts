@@ -11,8 +11,10 @@ import type { AlertRow, EnrichedEvent } from "./types";
 
 const EVENT_CACHE = 20_000; // enriched events kept to look up an alert's address, account and host
 const WAIT_FOR_EVENT_MS = 3_000; // an alert can arrive before its event: wait this long, then go without
+const HISTORY_MS = 60_000; // an alert older than this comes from a reload: its event is not on its way any more
 const LOGIN_MEMORY_MS = 10 * 60_000; // failed logins remembered per address
 const BRUTE_FORCE_WINDOW_MS = 60_000; // the backend rule's own window (rules/sigma/brute_force.yaml)
+const BRUTE_FORCE_COUNT = 5; // and its own count: fewer failures than this can be someone who mistyped
 const DISTRIBUTED_RULE = "distributed_stuffing"; // counts accounts across every address
 const DISTRIBUTED_WINDOW_MS = 60_000; // its own window (rules/sigma/distributed_stuffing.yaml)
 const EVENT_IDS_PER_SIGNAL = 10;
@@ -47,8 +49,19 @@ interface Draft {
   signals: Map<string, SignalDraft>;
   users: Set<string>;
   ips: Set<string>;
+  swept: Set<string>; // those of `ips` with no alert about them, only a failed login during a spread-out campaign
   hosts: Set<string>;
   rows: number[]; // the backend's incident row ids (one per alert)
+}
+
+/** The recent past in the order it happened, so that a reload ends up as if it had been watched live. */
+export function inOrder(events: EnrichedEvent[], alerts: AlertRow[]): ({ event: EnrichedEvent } | { alert: AlertRow })[] {
+  return [
+    ...events.map((event) => ({ at: Date.parse(event.event_ts), item: { event } })),
+    ...alerts.map((alert) => ({ at: Date.parse(alert.created_ts), item: { alert } })),
+  ]
+    .sort((a, b) => a.at - b.at)
+    .map((x) => x.item);
 }
 
 export interface CorrelatorOutput {
@@ -71,7 +84,7 @@ export class Correlator {
   private pending: { row: AlertRow; since: number }[] = [];
   private readonly open = new Map<string, Draft>(); // by grouping key
   private readonly byId = new Map<string, Draft>();
-  private readonly failures = new Map<string, { user: string; at: number }[]>(); // failed logins by address
+  private readonly failures = new Map<string, { user: string; at: number; host?: string }[]>(); // failed logins by address
   private readonly decided = new Map<string, number[]>(); // rows of approved incidents: a later approval is logged too
   private next = 1;
 
@@ -82,12 +95,12 @@ export class Correlator {
   /** Enriched events, from the live stream or GET /events/recent. */
   addEvents(batch: EnrichedEvent[], now: number) {
     for (const ev of batch) {
-      if (!ev?.event_id) continue;
+      if (!ev?.event_id || this.events.has(ev.event_id)) continue; // a reconnect sends the recent past again
       this.events.set(ev.event_id, ev);
       const user = known(ev.user);
       if (ev.event_type === "login" && ev.status === "failure" && ev.ip && user) {
         const list = this.failures.get(ev.ip) ?? [];
-        list.push({ user, at: Date.parse(ev.event_ts) || now });
+        list.push({ user, at: Date.parse(ev.event_ts) || now, host: ev.host });
         this.failures.set(ev.ip, list);
       }
       if (ev.event_type === "login" && ev.status === "success" && ev.ip && user) this.loggedIn(ev, user, now);
@@ -109,7 +122,9 @@ export class Correlator {
   addAlert(row: AlertRow, now: number): boolean {
     if (!row?.alert_id || this.seen.has(row.alert_id)) return false;
     this.seen.add(row.alert_id);
-    if (!row.rule_id || this.eventOf(row) || !row.event_ids?.length) this.process(row, now);
+    if (row.status && row.status !== "open") return true; // decided before this reload: it counts, but opens nothing again
+    const history = now - (Date.parse(row.created_ts) || now) > HISTORY_MS; // waiting would only put it after newer ones
+    if (history || !row.rule_id || this.eventOf(row) || !row.event_ids?.length) this.process(row, now);
     else this.pending.push({ row, since: now });
     return true;
   }
@@ -122,17 +137,21 @@ export class Correlator {
       if (now - p.since >= WAIT_FOR_EVENT_MS) this.process(p.row, now);
       else this.pending.push(p);
     }
-    for (const d of [...this.open.values()]) {
-      if (d.staleBy <= now) {
-        this.open.delete(d.key);
-        this.byId.delete(d.id);
-        this.out.expire(d.id);
-      }
-    }
+    this.runOut(now);
+    this.followCampaigns();
     for (const [ip, list] of this.failures) {
       const kept = list.filter((f) => now - f.at < LOGIN_MEMORY_MS);
       if (kept.length) this.failures.set(ip, kept);
       else this.failures.delete(ip);
+    }
+  }
+
+  private runOut(at: number) {
+    for (const d of [...this.open.values()]) {
+      if (d.staleBy > at) continue;
+      this.open.delete(d.key);
+      this.byId.delete(d.id);
+      this.out.expire(d.id);
     }
   }
 
@@ -207,6 +226,8 @@ export class Correlator {
     const ev = this.sourceOf(row);
     const ts = Date.parse(row.created_ts) || now;
     const severity = severityOf(row.severity ?? "medium");
+    // A reload replays hours in one go: an incident whose window had run out by then can't take this alert.
+    this.runOut(Math.min(ts, now));
 
     if (!row.rule_id) return this.model(row, ev, ts, severity);
 
@@ -229,27 +250,29 @@ export class Correlator {
     const ip = ev?.ip ?? "unknown";
     const account = known(ev?.user);
     const user = account ?? "unknown";
+    // This rule counts over every address, so its alert names whoever failed last: maybe someone who just mistyped.
+    // The campaign's addresses are in the failed logins.
+    const spread = row.rule_id === DISTRIBUTED_RULE;
     const guessing = this.open.get(`brute_force:${ip}`) ?? this.findCampaign(ip);
 
     if (row.rule_id === "suspicious_login" && guessing) {
       // A failed admin login inside a password attack is part of that attack.
       type = guessing.attackType;
       key = guessing.key;
-    } else if (row.rule_id === DISTRIBUTED_RULE) {
-      // Its alert carries only the last address: the rest of the campaign is in the failed logins.
-      key = `credential_stuffing:${ev?.path ?? "/login"}`;
+    } else if (spread) {
+      key = this.campaignKey(ev);
     } else if (type === "brute_force" || type === "credential_stuffing") {
       // One address failing on many accounts is stuffing; many such addresses are one campaign.
       // Decided by the accounts, not the rule's name: an address can trip brute_force first and only
       // then move on to more accounts.
-      const accounts = ev?.ip ? this.accountsFrom(ev.ip, now) : 0;
+      const accounts = ev?.ip ? this.accountsFrom(ev.ip, Math.min(ts, now)) : 0;
       const campaign = this.findCampaign(ip);
       if (campaign) {
         type = "credential_stuffing";
         key = campaign.key;
-      } else if (accounts >= STUFFING_ACCOUNTS) {
+      } else if (type === "credential_stuffing" || accounts >= STUFFING_ACCOUNTS) {
         type = "credential_stuffing";
-        key = `credential_stuffing:${ev?.path ?? "/login"}`;
+        key = this.campaignKey(ev);
         const solo = this.open.get(`brute_force:${ip}`);
         const existing = this.open.get(key);
         if (solo && existing) this.merge(solo, existing);
@@ -269,12 +292,12 @@ export class Correlator {
       key = `${type}:${by}`;
     }
 
-    this.nameUnusual(ip, key, type);
+    if (!spread) this.nameUnusual(ip, key, type);
     const draft = this.open.get(key) ?? this.create(type, key, ts);
-    this.addSignal(draft, row.rule_id, rule.code, rule.points, ts, severity, row, ev);
+    this.addSignal(draft, row.rule_id, rule.code, rule.points, ts, severity, row, spread && ev ? { ...ev, ip: undefined, user: undefined } : ev);
     if (draft.attackType === "credential_stuffing") {
-      if (ev?.ip) for (const f of this.failures.get(ev.ip) ?? []) draft.users.add(f.user);
-      if (row.rule_id === DISTRIBUTED_RULE) this.addCampaign(draft, Date.parse(ev?.event_ts ?? "") || ts);
+      if (spread) this.addCampaign(draft);
+      else if (ev?.ip) for (const f of this.failures.get(ev.ip) ?? []) draft.users.add(f.user);
       this.derive(draft, DERIVED.spray, ts, severity, ev, false);
     }
     this.publish(draft);
@@ -284,7 +307,8 @@ export class Correlator {
    * A model's alert. On an event a rule flagged, it joins that rule's incident and gives it the model's
    * score and reasons. On its own, it joins an open incident from the same source, or opens an AI-only one
    * for an attack the model names. An unnamed anomaly opens "Unusual activity" only when it comes from the
-   * web model, which has few false alarms; ATDE has many, so its unnamed anomalies open nothing.
+   * web model, which flagged 3% of harmless visits in its exam. Most of ATDE's flags are false alarms, so its
+   * unnamed anomalies open nothing.
    */
   private model(row: AlertRow, ev: EnrichedEvent | undefined, ts: number, severity: Severity) {
     if (!isRealModel(row.model)) return; // the placeholder scorer is not AI
@@ -318,10 +342,31 @@ export class Correlator {
    */
   private loggedIn(ev: EnrichedEvent, user: string, now: number) {
     const ip = ev.ip as string;
+    const at = Date.parse(ev.event_ts) || now;
+    this.runOut(Math.min(at, now));
+    this.followCampaigns();
     const d = this.open.get(`brute_force:${ip}`) ?? this.findCampaign(ip);
+    if (this.mistyped(ip, user, d)) {
+      this.failures.delete(ip);
+      if (!d) return;
+      d.ips.delete(ip);
+      d.swept.delete(ip);
+      d.users.delete(user);
+      return this.publish(d);
+    }
     if (!d || !d.users.has(user)) return; // only an account they were attacking
-    this.derive(d, DERIVED.loggedIn, Date.parse(ev.event_ts) || now, 5, ev, true);
+    this.derive(d, DERIVED.loggedIn, at, 5, ev, true);
     this.publish(d);
+  }
+
+  /**
+   * Someone who mistyped their own password and is now in, not an attacker who guessed it: a few failures, all on
+   * one account that no other address is trying, and no alert about their address.
+   */
+  private mistyped(ip: string, user: string, d: Draft | undefined): boolean {
+    const own = this.failures.get(ip) ?? [];
+    if (!own.length || own.length >= BRUTE_FORCE_COUNT || own.some((f) => f.user !== user) || (d && !d.swept.has(ip))) return false;
+    return ![...this.failures].some(([other, list]) => other !== ip && list.some((f) => f.user === user));
   }
 
   /** A signal the grouping step found by itself (no backend row behind it). */
@@ -347,6 +392,7 @@ export class Correlator {
       signals: new Map(),
       users: new Set(),
       ips: new Set(),
+      swept: new Set(),
       hosts: new Set(),
       rows: [],
     };
@@ -375,7 +421,10 @@ export class Correlator {
     if (ev) {
       s.last = ev;
       if (ruleId === "data_exfiltration") s.bytes += ev.bytes_out ?? 0;
-      if (ev.ip) draft.ips.add(ev.ip);
+      if (ev.ip) {
+        draft.ips.add(ev.ip);
+        draft.swept.delete(ev.ip);
+      }
       if (known(ev.user)) draft.users.add(ev.user as string);
       if (ev.host) draft.hosts.add(ev.host);
     }
@@ -399,7 +448,10 @@ export class Correlator {
       }
     }
     from.users.forEach((u) => into.users.add(u));
-    from.ips.forEach((i) => into.ips.add(i));
+    from.ips.forEach((i) => {
+      into.ips.add(i);
+      into.swept.delete(i);
+    });
     from.hosts.forEach((h) => into.hosts.add(h));
     into.rows.push(...from.rows);
     into.createdAt = Math.min(into.createdAt, from.createdAt);
@@ -429,13 +481,35 @@ export class Correlator {
     this.open.set(key, draft);
   }
 
-  /** Every address and account that failed to log in during the distributed rule's window. */
-  private addCampaign(draft: Draft, at: number) {
+  /** One campaign per site. By the login page too: the stream's hosts can share one, and an alert without its event has none. */
+  private campaignKey(ev: EnrichedEvent | undefined): string {
+    const here = [...this.open.values()].find((d) => d.attackType === "credential_stuffing" && ev?.host && d.hosts.has(ev.host));
+    return here?.key ?? `credential_stuffing:${ev?.path ?? "/login"}`;
+  }
+
+  /** A campaign goes on after its alert, while its rule stays quiet for a minute: take in who else fails to log in. */
+  private followCampaigns() {
+    for (const d of [...this.open.values()]) {
+      const before = d.ips.size + d.users.size;
+      this.addCampaign(d);
+      if (d.ips.size + d.users.size > before) this.publish(d);
+    }
+  }
+
+  /** Every address and account that failed to log in at that site within the distributed rule's window around its alert. */
+  private addCampaign(draft: Draft) {
+    const spread = draft.signals.get(BACKEND_RULES[DISTRIBUTED_RULE].code);
+    if (!spread) return;
+    const at = Date.parse(spread.last?.event_ts ?? "") || spread.lastTs;
+    const host = spread.last?.host;
     for (const [ip, list] of this.failures) {
-      const recent = list.filter((f) => Math.abs(at - f.at) <= DISTRIBUTED_WINDOW_MS);
-      if (recent.length) draft.ips.add(ip);
+      const recent = list.filter((f) => Math.abs(at - f.at) <= DISTRIBUTED_WINDOW_MS && (!host || f.host === host));
+      if (!recent.length) continue;
+      if (!draft.ips.has(ip)) draft.swept.add(ip);
+      draft.ips.add(ip);
       recent.forEach((f) => draft.users.add(f.user));
     }
+    for (const ip of [...draft.ips]) this.nameUnusual(ip, draft.key, draft.attackType);
   }
 
   private findBySource(ev: EnrichedEvent | undefined): Draft | undefined {
@@ -494,7 +568,9 @@ export class Correlator {
           : `5 or more failed logins from one address within a minute${times(s.hits)}`;
       }
       case DERIVED.spray.ruleId:
-        return `Failed logins on ${d.users.size} different accounts from ${addresses(d.ips.size)}`;
+        return d.users.size < STUFFING_ACCOUNTS
+          ? "Most of the failed logins behind this are too old to be loaded here, so its accounts and addresses are missing"
+          : `Failed logins on ${d.users.size} different accounts from ${addresses(d.ips.size)}`;
       case DERIVED.loggedIn.ruleId: {
         if (d.attackType === "brute_force" && ev?.ip) {
           const fails = (this.failures.get(ev.ip) ?? []).filter((f) => f.user === user && f.at >= d.createdAt - BRUTE_FORCE_WINDOW_MS).length;

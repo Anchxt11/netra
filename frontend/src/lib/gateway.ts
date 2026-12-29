@@ -17,12 +17,16 @@ export const gatewayAction = (actionId: string): GatewayAction | undefined => BY
 export interface Target {
   site: string;
   addresses: string[];
+  /** How many of the incident's addresses a fix would not reach. */
+  left: number;
 }
+
+const AT_ONCE = 50; // the API takes no more
 
 export function targetOf(incident: Incident, gateway: GatewayState | null): Target | null {
   const site = gateway?.sites.find((s) => s.connected && incident.entities.hosts.includes(s.site));
-  const addresses = incident.entities.ips.slice(0, 50); // the API takes 50 at once
-  return site && addresses.length > 0 ? { site: site.site, addresses } : null;
+  const addresses = incident.entities.ips.slice(0, AT_ONCE);
+  return site && addresses.length > 0 ? { site: site.site, addresses, left: incident.entities.ips.length - addresses.length } : null;
 }
 
 export const inForce = (gateway: GatewayState | null, now: number): GatewayFix[] =>

@@ -1,7 +1,7 @@
 // Run with: npm test. Alerts and events shaped exactly like the backend's (api/app, processor/alerts.py).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Correlator } from "../src/data/backend/correlate.ts";
+import { Correlator, inOrder } from "../src/data/backend/correlate.ts";
 import type { AlertRow, EnrichedEvent } from "../src/data/backend/types.ts";
 import type { Incident } from "../src/data/types.ts";
 
@@ -293,6 +293,65 @@ test("an incident expires when its window runs out, and the next alert opens a n
   assert.deepEqual([...live.keys()], ["0002"]);
 });
 
+/** A page reload: the last alerts in one go, oldest first. The requests behind the old ones are gone. */
+function reload(c: Correlator, rows: AlertRow[], now: number) {
+  for (const row of rows) c.addAlert(row, now);
+  for (let s = 0; s <= 5; s++) c.tick(now + s * 1000);
+}
+const HOUR = 3_600_000;
+
+test("after a reload, an attack from hours ago doesn't swallow the same attack going on now", () => {
+  const { c, live, expired } = setup();
+  const scan = (at: number) => alert("web_scan", event({}, at), at, { ip: "172.30.0.41", user: "-", host: "juice-shop" });
+  reload(c, [scan(T0), scan(T0 + 2 * HOUR)], T0 + 2 * HOUR + 90_000);
+  assert.equal(expired.length, 1);
+  assert.equal(live.size, 1);
+  assert.equal([...live.values()][0].createdAt, new Date(T0 + 2 * HOUR).toISOString());
+});
+
+test("after a reload, a rule's alert from hours ago doesn't name what the AI sees now", () => {
+  const { c, live } = setup();
+  const old = alert("web_scan", event({}, T0), T0, { ip: "172.30.0.41", user: "-", host: "juice-shop" });
+  const now = alert(null, event({}, T0 + 2 * HOUR), T0 + 2 * HOUR, { ip: "172.30.0.41", user: "-", host: "juice-shop", model: "web-1.0.0", severity: "low", class: "anomaly" });
+  reload(c, [old, now], T0 + 2 * HOUR + 90_000);
+  assert.deepEqual([...live.values()].map((i) => [i.attackType, i.signals.length]), [["unusual_activity", 1]]);
+});
+
+test("after a reload, an account that was taken over is still taken over", () => {
+  const { c, live } = setup();
+  const over = { event_type: "login", user: "maria.silva", ip: "203.0.113.9" };
+  const failed = [0, 1, 2, 3, 4].map((i) => event({ ...over, status: "failure" }, T0 + i * 1000));
+  const events = [...failed, event({ ...over, status: "success" }, T0 + 7000)];
+  const now = T0 + 90_000;
+  for (const past of inOrder(events.reverse(), [alert("brute_force", failed[4], T0 + 4100)])) { // newest first, like the API
+    if ("event" in past) c.addEvents([past.event], now);
+    else c.addAlert(past.alert, now);
+  }
+  c.tick(now);
+  assert.equal([...live.values()][0].name, "Brute force, account taken over");
+});
+
+test("a reconnect sends the recent past again: no failed login counts twice", () => {
+  const { c, live } = setup();
+  const failed = [0, 1, 2, 3, 4].map((i) => event({ event_type: "login", status: "failure", user: "maria.silva" }, T0 + i * 1000));
+  const row = alert("brute_force", failed[4], T0 + 4000);
+  for (const at of [T0 + 4000, T0 + 9000]) {
+    c.addEvents(failed, at);
+    c.addAlert(row, at);
+  }
+  hit(c, "brute_force", { event_type: "login", status: "failure", user: "maria.silva" }, T0 + 10_000);
+  assert.match([...live.values()][0].signals[0].sentence, /^6 failed logins/);
+});
+
+test("after a reload, an approved incident stays decided, and the attack going on opens a new one", () => {
+  const { c, live } = setup();
+  const scan = (at: number, status: AlertRow["status"]) => alert("web_scan", event({}, at), at, { ip: "172.30.0.41", user: "-", host: "juice-shop", status });
+  assert.equal(c.addAlert(scan(T0, "acknowledged"), T0 + 70_000), true); // it still counts as a detection
+  assert.equal(live.size, 0);
+  reload(c, [scan(T0 + 65_000, "open")], T0 + 70_000);
+  assert.equal([...live.values()][0].createdAt, new Date(T0 + 65_000).toISOString());
+});
+
 test("an approved incident is decided: it never expires, and a continuing attack opens a new one", () => {
   const { c, live, expired } = setup();
   hit(c, "web_scan", { event_type: "http_request", path: "/.env" });
@@ -366,6 +425,100 @@ test("a campaign spread over many addresses is one credential stuffing incident 
   assert.equal(live.size, 1);
 });
 
+const login = (ip: string, user: string, at: number, over: Partial<EnrichedEvent> = {}) =>
+  event({ event_type: "login", status: "failure", user, ip, path: "/login", ...over }, at);
+const signIn = (ip: string, user: string, at: number) => login(ip, user, at, { status: "success" });
+
+/** Nineteen accounts from nineteen addresses in nineteen seconds. The twentieth failure raises the alert. */
+function spread(c: Correlator, twentieth: EnrichedEvent) {
+  for (let i = 0; i < 19; i++) c.addEvents([login(`203.0.113.${i}`, `user${i}`, T0 + i * 1000)], T0 + i * 1000);
+  c.addEvents([twentieth], T0 + 19_000);
+  c.addAlert(alert("distributed_stuffing", twentieth, T0 + 19_000), T0 + 19_000);
+}
+
+test("a visitor who mistypes during a campaign and then signs in is not one of its addresses", () => {
+  const { c, live } = setup();
+  c.addEvents([login("198.51.100.1", "asha", T0 - 5000), signIn("198.51.100.1", "asha", T0 - 1000)], T0); // before the alert
+  spread(c, login("198.51.100.2", "ben", T0 + 19_000)); // this one's mistake raises it
+  c.addEvents([signIn("198.51.100.2", "ben", T0 + 24_000)], T0 + 24_000);
+  const [inc] = [...live.values()];
+  assert.equal(inc.entities.ips.length, 19);
+  assert.deepEqual(inc.entities.users.filter((u) => !u.startsWith("user")), []);
+  assert.equal(inc.name, "Credential stuffing");
+  assert.equal(inc.severity, 4);
+});
+
+test("an address of the campaign that gets in is still an account taken over", () => {
+  // Into an account another address tried, and into one it failed on itself while another address tried it too.
+  for (const [ip, user] of [["203.0.113.3", "user7"], ["198.51.100.9", "user5"]]) {
+    const { c, live } = setup();
+    spread(c, login("198.51.100.9", "user5", T0 + 19_000));
+    c.addEvents([signIn(ip, user, T0 + 24_000)], T0 + 24_000);
+    const [inc] = [...live.values()];
+    assert.equal(inc.name, "Credential stuffing, account taken over");
+    assert.equal(inc.severity, 5);
+    assert.ok(inc.entities.ips.includes(ip));
+  }
+});
+
+test("a campaign goes on after its alert: the addresses and accounts that follow are in it too", () => {
+  const { c, live } = setup();
+  spread(c, login("203.0.113.19", "user19", T0 + 19_000));
+  c.addEvents([login("203.0.113.20", "user20", T0 + 21_000)], T0 + 21_000);
+  c.tick(T0 + 22_000);
+  assert.ok([...live.values()][0].entities.ips.includes("203.0.113.20"));
+  // Tried and taken over within the same second.
+  c.addEvents([login("203.0.113.3", "vera", T0 + 30_000), signIn("203.0.113.4", "vera", T0 + 30_400)], T0 + 30_500);
+  assert.equal([...live.values()][0].name, "Credential stuffing, account taken over");
+  // Someone's failed login minutes later has nothing to do with it.
+  c.addEvents([login("198.51.100.1", "asha", T0 + 200_000)], T0 + 200_000);
+  c.tick(T0 + 201_000);
+  assert.ok(![...live.values()][0].entities.ips.includes("198.51.100.1"));
+});
+
+test("a campaign at one site leaves out a failed login at another", () => {
+  const { c, live } = setup();
+  c.addEvents([login("198.51.100.1", "asha", T0, { host: "forge" })], T0);
+  spread(c, login("203.0.113.19", "user19", T0 + 19_000));
+  assert.ok(![...live.values()][0].entities.ips.includes("198.51.100.1"));
+});
+
+test("after a reload, a campaign whose failed logins are gone names no address, not the last one that failed", () => {
+  const { c, live } = setup();
+  const last = login("198.51.100.2", "ben", T0);
+  reload(c, [alert("distributed_stuffing", last, T0, { ip: "198.51.100.2", user: "ben", host: "web-01" })], T0 + 90_000);
+  const [inc] = [...live.values()];
+  assert.deepEqual([inc.entities.ips, inc.entities.users, inc.entities.hosts], [[], [], ["web-01"]]);
+  assert.equal(inc.attentionScore, 60); // as urgent as before the reload
+  assert.deepEqual(inc.signals.map((s) => s.sentence), [
+    "Failed logins on 20 or more accounts within a minute, spread across addresses",
+    "Most of the failed logins behind this are too old to be loaded here, so its accounts and addresses are missing",
+  ]);
+  // The attack goes on: same incident, now with the addresses.
+  c.addEvents([login("203.0.113.1", "user1", T0 + 100_000), login("203.0.113.2", "user2", T0 + 101_000)], T0 + 101_000);
+  const next = login("203.0.113.3", "user3", T0 + 102_000, { path: "/rest/user/login" });
+  c.addEvents([next], T0 + 102_000);
+  c.addAlert(alert("distributed_stuffing", next, T0 + 102_000), T0 + 102_000);
+  assert.equal(live.size, 1);
+  assert.equal([...live.values()][0].entities.ips.length, 3);
+});
+
+test("after a reload, an address that tried ten accounts is stuffing, not guessing one password", () => {
+  const { c, live } = setup();
+  const last = login("203.0.113.1", "user9", T0);
+  reload(c, [alert("credential_stuffing", last, T0, { ip: "203.0.113.1", user: "user9", host: "web-01" })], T0 + 90_000);
+  assert.equal([...live.values()][0].name, "Credential stuffing");
+});
+
+test("what the AI saw from one of the campaign's addresses joins the campaign", () => {
+  const { c, live, removed } = setup();
+  web(c, "203.0.113.4", T0 - 2000);
+  spread(c, login("203.0.113.19", "user19", T0 + 19_000));
+  assert.equal(live.size, 1);
+  assert.equal(removed.length, 1);
+  assert.deepEqual([...live.values()][0].signals.map((s) => s.ruleId).sort(), ["DIST", "SPRAY", "WEB"]);
+});
+
 // ---------------------------------------------------------------- the web model (ml/web)
 
 const WEB_REASONS = [
@@ -382,7 +535,7 @@ test("the web model alone opens Unusual activity, with its reasons", () => {
   assert.equal(inc.attackType, "unusual_activity");
   assert.equal(inc.detectedBy, "ai");
   assert.equal(inc.signals[0].ruleId, "WEB");
-  assert.equal(inc.signals[0].sentence, "AI engine: doesn't behave like the shop's ordinary visitors. What stands out: 14 failed logins, 100% of requests on one page");
+  assert.equal(inc.signals[0].sentence, "AI engine: doesn't behave like the site's ordinary visitors. What stands out: 14 failed logins, 100% of requests on one page");
 });
 
 test("when a rule names the attack, the web model's incident becomes that attack", () => {

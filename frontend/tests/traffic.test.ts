@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { TrafficMeter, feedEvent } from "../src/data/backend/traffic.ts";
+import { mergeFeed } from "../src/lib/feed.ts";
 import type { EnrichedEvent } from "../src/data/backend/types.ts";
 
 let n = 0;
@@ -27,6 +28,30 @@ test("every event counts, normal or flagged, and the second starts over after a 
   assert.deepEqual(events.find((e) => e.flag?.by === "rule")?.flag, { by: "rule", label: "SCAN" });
   assert.equal(events.find((e) => e.flag?.by === "ai")?.what, "r.mehta sent 277 MB");
   assert.equal(m.flush(0).second.normal, 0);
+});
+
+test("an event the AI flags after it was shown gets its tag, and is still there once", () => {
+  const m = new TrafficMeter();
+  const [first, odd, last] = [ev({}), ev({ path: "/api/Users/7" }), ev({})];
+  m.addEvents([first, odd, last]);
+  m.addAi(odd, 0.97); // in the same second
+  const shown = m.flush(0).events;
+  assert.deepEqual(shown.map((e) => [e.id, e.flag?.label]), [[last.event_id, undefined], [odd.event_id, "AI 0.97"], [first.event_id, undefined]]);
+
+  m.addAi(first, 0.61); // a second later
+  const later = mergeFeed(m.flush(0).events, shown, 40);
+  assert.deepEqual(later.map((e) => [e.id, e.flag?.label]), [[last.event_id, undefined], [odd.event_id, "AI 0.97"], [first.event_id, "AI 0.61"]]);
+  assert.equal(mergeFeed(later, [], 2).length, 2);
+});
+
+test("an event that a rule and the AI both flagged keeps the rule's tag", () => {
+  const m = new TrafficMeter();
+  const probe = ev({ path: "/.env", rule_hits: ["web_scan"] });
+  m.addEvents([probe]);
+  m.addAi(probe, 0.99);
+  const { second, events } = m.flush(0);
+  assert.deepEqual([second.rule, second.ai], [1, 1]);
+  assert.deepEqual(events.map((e) => e.flag?.label), ["SCAN"]);
 });
 
 test("the feed says what happened in plain words", () => {

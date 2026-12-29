@@ -109,6 +109,7 @@ export function AtGateway({ incident, onCards, busy, error, onApprove }: {
                   : effect === "failed"
                     ? `Could not check what else comes from ${who(target.addresses)}. Real people may share it.`
                     : effectSentence(target, effect)}{" "}
+              {asking && target.left > 0 && `One fix reaches ${target.addresses.length} addresses: the other ${target.left} stay as they are. `}
               {asking && "A fix lasts 1 hour, and you can undo it."}
             </p>
             {buttons}
