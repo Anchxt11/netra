@@ -142,6 +142,14 @@ def test_slow_password_guessing_under_the_rule_is_flagged_with_its_reasons(score
     json.dumps(a)
 
 
+def test_reasons_read_like_something_a_person_would_say():
+    assert words("failed_logins", 14) == "14 failed logins" and words("failed_logins", 1) == "1 failed login"
+    assert words("accounts", 1) == "1 account tried" and words("accounts", 3) == "3 different accounts tried"
+    assert words("refused_share", 0.83) == "83% of requests refused" and words("bytes_out", 61.2e6) == "61.2 MB downloaded"
+    assert words("steadiness", 0.28) == "evenly timed requests, like a program's"
+    assert words("steadiness", 2.3) == "requests in bursts, with long pauses"
+
+
 def test_at_most_one_alert_a_minute_per_visitor(scorer):
     alerts, _ = play(scorer, [failed_login(k * 0.5) for k in range(200)])  # 100 seconds of guessing
     assert len(alerts) == 2

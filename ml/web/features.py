@@ -37,7 +37,7 @@ FEATURES = {
     "bytes_out": "{b} downloaded",
     "write_share": "{p} of requests sending data",
     "agents": "{v} different browsers or programs",
-    "steadiness": "timing that varies {p} between requests",
+    "steadiness": "evenly timed requests, like a program's",  # or the opposite: see words()
     "broken": "{v} requests malformed or never finished",
 }
 NAMES = list(FEATURES)
@@ -136,9 +136,12 @@ def vector(m: dict[str, float]) -> list[float]:
 
 def words(name: str, v: float) -> str:
     """'14 failed logins', '83% of requests refused', '61.2 MB downloaded'."""
+    if name == "steadiness" and v >= 1:  # 1 is what chance alone would give
+        return "requests in bursts, with long pauses"
     b = f"{v / 1e6:.1f} MB" if v >= 1e6 else f"{v / 1e3:.0f} kB"
     text = FEATURES[name].format(v=f"{v:.0f}", p=f"{v:.0%}", b=b)
-    if text.startswith("1 "):  # "1 failed logins" -> "1 failed login"
+    if text.startswith("1 "):  # "1 failed logins" -> "1 failed login", "1 different accounts" -> "1 account"
+        text = text.replace("1 different ", "1 ", 1)
         for many, one in (("logins", "login"), ("requests", "request"), ("accounts", "account"), ("parts", "part"), ("values", "value"),
                           ("browsers or programs", "browser or program"), ("characters", "character")):
             text = text.replace(many, one, 1)

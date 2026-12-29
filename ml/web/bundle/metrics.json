@@ -1,0 +1,1448 @@
+{
+ "model": "distance to the nearest ordinary visits",
+ "contenders": {
+  "distance to the nearest ordinary visits": {
+   "attacks the rules were written for": {
+    "flagged": 24,
+    "of": 32,
+    "share": 0.75,
+    "range95": [
+     0.579,
+     0.867
+    ]
+   },
+   "attacks built to slip past the rules": {
+    "flagged": 32,
+    "of": 32,
+    "share": 1.0,
+    "range95": [
+     0.893,
+     1.0
+    ]
+   },
+   "attack types written after the model": {
+    "flagged": 24,
+    "of": 28,
+    "share": 0.8571,
+    "range95": [
+     0.685,
+     0.943
+    ]
+   },
+   "all attacks": {
+    "flagged": 80,
+    "of": 92,
+    "share": 0.8696,
+    "range95": [
+     0.786,
+     0.924
+    ]
+   },
+   "harmless visits": {
+    "flagged": 8,
+    "of": 292,
+    "share": 0.0274,
+    "range95": [
+     0.014,
+     0.053
+    ]
+   },
+   "by_kind": {
+    "web_scan": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "brute_force": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "credential_stuffing": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "sqli": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "data_exfiltration": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "account_takeover": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "ssrf": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "http_flood": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "evasion_low_slow_brute": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "evasion_distributed_cred": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "evasion_obfuscated_sqli": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "evasion_xss_traversal": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "evasion_slowloris": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "evasion_idor_enum": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "evasion_slow_exfil": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "evasion_account_enum": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "abuse_fake_accounts": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "abuse_review_spam": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "abuse_coupon_guess": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "abuse_basket_hoard": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "abuse_reset_guess": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "abuse_carding": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "abuse_scraping": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "app": {
+     "flagged": 1,
+     "of": 30,
+     "share": 0.0333,
+     "range95": [
+      0.006,
+      0.167
+     ]
+    },
+    "crawler": {
+     "flagged": 0,
+     "of": 29,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.117
+     ]
+    },
+    "customer": {
+     "flagged": 0,
+     "of": 76,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.048
+     ]
+    },
+    "forgetful": {
+     "flagged": 1,
+     "of": 18,
+     "share": 0.0556,
+     "range95": [
+      0.01,
+      0.258
+     ]
+    },
+    "monitor": {
+     "flagged": 0,
+     "of": 12,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.243
+     ]
+    },
+    "office": {
+     "flagged": 6,
+     "of": 22,
+     "share": 0.2727,
+     "range95": [
+      0.132,
+      0.482
+     ]
+    },
+    "partner": {
+     "flagged": 0,
+     "of": 21,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.155
+     ]
+    },
+    "shopper": {
+     "flagged": 0,
+     "of": 84,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.044
+     ]
+    }
+   }
+  },
+  "the rules": {
+   "attacks the rules were written for": {
+    "flagged": 28,
+    "of": 32,
+    "share": 0.875,
+    "range95": [
+     0.719,
+     0.95
+    ]
+   },
+   "attacks built to slip past the rules": {
+    "flagged": 12,
+    "of": 32,
+    "share": 0.375,
+    "range95": [
+     0.229,
+     0.547
+    ]
+   },
+   "attack types written after the model": {
+    "flagged": 0,
+    "of": 28,
+    "share": 0.0,
+    "range95": [
+     0.0,
+     0.121
+    ]
+   },
+   "all attacks": {
+    "flagged": 40,
+    "of": 92,
+    "share": 0.4348,
+    "range95": [
+     0.338,
+     0.537
+    ]
+   },
+   "harmless visits": {
+    "flagged": 48,
+    "of": 292,
+    "share": 0.1644,
+    "range95": [
+     0.126,
+     0.211
+    ]
+   },
+   "by_kind": {
+    "web_scan": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "brute_force": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "credential_stuffing": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "sqli": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "data_exfiltration": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "account_takeover": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "ssrf": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "http_flood": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "evasion_low_slow_brute": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "evasion_distributed_cred": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "evasion_obfuscated_sqli": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "evasion_xss_traversal": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "evasion_slowloris": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "evasion_idor_enum": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "evasion_slow_exfil": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "evasion_account_enum": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "abuse_fake_accounts": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "abuse_review_spam": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "abuse_coupon_guess": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "abuse_basket_hoard": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "abuse_reset_guess": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "abuse_carding": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "abuse_scraping": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "app": {
+     "flagged": 0,
+     "of": 30,
+     "share": 0.0,
+     "range95": [
+      -0.0,
+      0.114
+     ]
+    },
+    "crawler": {
+     "flagged": 0,
+     "of": 29,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.117
+     ]
+    },
+    "customer": {
+     "flagged": 6,
+     "of": 76,
+     "share": 0.0789,
+     "range95": [
+      0.037,
+      0.162
+     ]
+    },
+    "forgetful": {
+     "flagged": 12,
+     "of": 18,
+     "share": 0.6667,
+     "range95": [
+      0.437,
+      0.837
+     ]
+    },
+    "monitor": {
+     "flagged": 0,
+     "of": 12,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.243
+     ]
+    },
+    "office": {
+     "flagged": 22,
+     "of": 22,
+     "share": 1.0,
+     "range95": [
+      0.851,
+      1.0
+     ]
+    },
+    "partner": {
+     "flagged": 0,
+     "of": 21,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.155
+     ]
+    },
+    "shopper": {
+     "flagged": 8,
+     "of": 84,
+     "share": 0.0952,
+     "range95": [
+      0.049,
+      0.177
+     ]
+    }
+   }
+  },
+  "most requests": {
+   "attacks the rules were written for": {
+    "flagged": 3,
+    "of": 32,
+    "share": 0.0938,
+    "range95": [
+     0.032,
+     0.242
+    ]
+   },
+   "attacks built to slip past the rules": {
+    "flagged": 0,
+    "of": 32,
+    "share": 0.0,
+    "range95": [
+     0.0,
+     0.107
+    ]
+   },
+   "attack types written after the model": {
+    "flagged": 0,
+    "of": 28,
+    "share": 0.0,
+    "range95": [
+     0.0,
+     0.121
+    ]
+   },
+   "all attacks": {
+    "flagged": 3,
+    "of": 92,
+    "share": 0.0326,
+    "range95": [
+     0.011,
+     0.092
+    ]
+   },
+   "harmless visits": {
+    "flagged": 3,
+    "of": 292,
+    "share": 0.0103,
+    "range95": [
+     0.004,
+     0.03
+    ]
+   },
+   "by_kind": {
+    "web_scan": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "brute_force": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "credential_stuffing": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "sqli": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "data_exfiltration": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "account_takeover": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "ssrf": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "http_flood": {
+     "flagged": 3,
+     "of": 4,
+     "share": 0.75,
+     "range95": [
+      0.301,
+      0.954
+     ]
+    },
+    "evasion_low_slow_brute": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "evasion_distributed_cred": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "evasion_obfuscated_sqli": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "evasion_xss_traversal": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "evasion_slowloris": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "evasion_idor_enum": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "evasion_slow_exfil": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "evasion_account_enum": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "abuse_fake_accounts": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "abuse_review_spam": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "abuse_coupon_guess": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "abuse_basket_hoard": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "abuse_reset_guess": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "abuse_carding": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "abuse_scraping": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "app": {
+     "flagged": 0,
+     "of": 30,
+     "share": 0.0,
+     "range95": [
+      -0.0,
+      0.114
+     ]
+    },
+    "crawler": {
+     "flagged": 0,
+     "of": 29,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.117
+     ]
+    },
+    "customer": {
+     "flagged": 0,
+     "of": 76,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.048
+     ]
+    },
+    "forgetful": {
+     "flagged": 0,
+     "of": 18,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.176
+     ]
+    },
+    "monitor": {
+     "flagged": 0,
+     "of": 12,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.243
+     ]
+    },
+    "office": {
+     "flagged": 3,
+     "of": 22,
+     "share": 0.1364,
+     "range95": [
+      0.047,
+      0.333
+     ]
+    },
+    "partner": {
+     "flagged": 0,
+     "of": 21,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.155
+     ]
+    },
+    "shopper": {
+     "flagged": 0,
+     "of": 84,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.044
+     ]
+    }
+   }
+  },
+  "most refusals": {
+   "attacks the rules were written for": {
+    "flagged": 16,
+    "of": 32,
+    "share": 0.5,
+    "range95": [
+     0.336,
+     0.664
+    ]
+   },
+   "attacks built to slip past the rules": {
+    "flagged": 16,
+    "of": 32,
+    "share": 0.5,
+    "range95": [
+     0.336,
+     0.664
+    ]
+   },
+   "attack types written after the model": {
+    "flagged": 11,
+    "of": 28,
+    "share": 0.3929,
+    "range95": [
+     0.236,
+     0.576
+    ]
+   },
+   "all attacks": {
+    "flagged": 43,
+    "of": 92,
+    "share": 0.4674,
+    "range95": [
+     0.369,
+     0.569
+    ]
+   },
+   "harmless visits": {
+    "flagged": 11,
+    "of": 292,
+    "share": 0.0377,
+    "range95": [
+     0.021,
+     0.066
+    ]
+   },
+   "by_kind": {
+    "web_scan": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "brute_force": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "credential_stuffing": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "sqli": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "data_exfiltration": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "account_takeover": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "ssrf": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "http_flood": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "evasion_low_slow_brute": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "evasion_distributed_cred": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "evasion_obfuscated_sqli": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "evasion_xss_traversal": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "evasion_slowloris": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "evasion_idor_enum": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "evasion_slow_exfil": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "evasion_account_enum": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "abuse_fake_accounts": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "abuse_review_spam": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "abuse_coupon_guess": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "abuse_basket_hoard": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "abuse_reset_guess": {
+     "flagged": 4,
+     "of": 4,
+     "share": 1.0,
+     "range95": [
+      0.51,
+      1.0
+     ]
+    },
+    "abuse_carding": {
+     "flagged": 0,
+     "of": 4,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.49
+     ]
+    },
+    "abuse_scraping": {
+     "flagged": 3,
+     "of": 4,
+     "share": 0.75,
+     "range95": [
+      0.301,
+      0.954
+     ]
+    },
+    "app": {
+     "flagged": 1,
+     "of": 30,
+     "share": 0.0333,
+     "range95": [
+      0.006,
+      0.167
+     ]
+    },
+    "crawler": {
+     "flagged": 7,
+     "of": 29,
+     "share": 0.2414,
+     "range95": [
+      0.122,
+      0.421
+     ]
+    },
+    "customer": {
+     "flagged": 0,
+     "of": 76,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.048
+     ]
+    },
+    "forgetful": {
+     "flagged": 3,
+     "of": 18,
+     "share": 0.1667,
+     "range95": [
+      0.058,
+      0.392
+     ]
+    },
+    "monitor": {
+     "flagged": 0,
+     "of": 12,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.243
+     ]
+    },
+    "office": {
+     "flagged": 0,
+     "of": 22,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.149
+     ]
+    },
+    "partner": {
+     "flagged": 0,
+     "of": 21,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.155
+     ]
+    },
+    "shopper": {
+     "flagged": 0,
+     "of": 84,
+     "share": 0.0,
+     "range95": [
+      0.0,
+      0.044
+     ]
+    }
+   }
+  }
+ },
+ "caught by the rules, the model or both": {
+  "flagged": 84,
+  "of": 92,
+  "share": 0.913,
+  "range95": [
+   0.838,
+   0.955
+  ]
+ },
+ "seconds_to_flag": {
+  "sqli": {
+   "median": 0.5,
+   "worst": 1.0
+  },
+  "data_exfiltration": {
+   "median": 0.0,
+   "worst": 0.0
+  },
+  "web_scan": {
+   "median": 0.0,
+   "worst": 1.0
+  },
+  "brute_force": {
+   "median": 0.0,
+   "worst": 1.0
+  },
+  "credential_stuffing": {
+   "median": 0.0,
+   "worst": 0.0
+  },
+  "http_flood": {
+   "median": 0.0,
+   "worst": 3.0
+  },
+  "evasion_idor_enum": {
+   "median": 4.5,
+   "worst": 5.0
+  },
+  "evasion_xss_traversal": {
+   "median": 16.0,
+   "worst": 17.0
+  },
+  "evasion_obfuscated_sqli": {
+   "median": 21.5,
+   "worst": 26.0
+  },
+  "evasion_account_enum": {
+   "median": 82.5,
+   "worst": 94.0
+  },
+  "evasion_distributed_cred": {
+   "median": 71.5,
+   "worst": 72.0
+  },
+  "evasion_low_slow_brute": {
+   "median": 83.5,
+   "worst": 88.0
+  },
+  "evasion_slow_exfil": {
+   "median": 69.5,
+   "worst": 71.0
+  },
+  "evasion_slowloris": {
+   "median": 12.0,
+   "worst": 12.0
+  },
+  "abuse_basket_hoard": {
+   "median": 3.0,
+   "worst": 4.0
+  },
+  "abuse_coupon_guess": {
+   "median": 7.5,
+   "worst": 12.0
+  },
+  "abuse_fake_accounts": {
+   "median": 23.0,
+   "worst": 26.0
+  },
+  "abuse_carding": {
+   "median": 8.0,
+   "worst": 8.0
+  },
+  "abuse_reset_guess": {
+   "median": 12.0,
+   "worst": 13.0
+  },
+  "abuse_review_spam": {
+   "median": 18.5,
+   "worst": 20.0
+  }
+ },
+ "roc_auc": {
+  "distance to the nearest ordinary visits": 0.9082,
+  "most requests": 0.2364,
+  "most refusals": 0.6466
+ },
+ "kinds_left_out": {
+  "office": {
+   "flagged": 20,
+   "of": 22,
+   "range95": [
+    0.722,
+    0.975
+   ]
+  },
+  "crawler": {
+   "flagged": 29,
+   "of": 29,
+   "range95": [
+    0.883,
+    1.0
+   ]
+  },
+  "forgetful": {
+   "flagged": 17,
+   "of": 18,
+   "range95": [
+    0.742,
+    0.99
+   ]
+  }
+ },
+ "data": {
+  "training visits": 518,
+  "training windows": 3574,
+  "calibration visits": 259,
+  "practice attack runs": 64,
+  "exam harmless visits": 292,
+  "exam attack runs": 92,
+  "requests": 374985
+ }
+}

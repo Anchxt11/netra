@@ -13,16 +13,20 @@ export function DetectionEngine() {
           lead: "What happens to one visitor of a website.",
           stages: [
             "The gateway reports each request. A visitor is one address and its last five minutes",
-            "Every second, that becomes 17 numbers: requests, failures, accounts tried, pages few people open",
+            "Every second, that becomes 17 numbers: requests, refusals, accounts tried, pages few people open",
             "The model measures how far they are from the ordinary visits it learned from. It was never shown an attack",
             "Past the alert line, an alert names the three things that stand out most",
             "If a rule already flagged the same address, the AI's evidence joins that incident",
           ],
           facts: [
             ["Model", "Web visitors 1.0.0"],
-            ["Results", "PENDING"],
+            ["Exam", "92 attacks, 292 harmless visits"],
+            ["Attacks caught", "87%"],
+            ["Caught by the rules alone", "43%"],
+            ["Attack types written later", "24 of 28 caught"],
+            ["Harmless visits flagged", "3%"],
           ],
-          note: "PENDING",
+          note: "Visitors and attacks were new to the model, but all of them are scripts we wrote, so expect more false alarms on a real site. It misses attacks of fewer than five requests, and a scraper that takes its time.",
         },
         {
           name: "Firewall and network logs",
