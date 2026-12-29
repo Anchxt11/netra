@@ -104,9 +104,10 @@ class WebModel:
                 "reasons": self.reasons(x, plain, score) if flagged else []}
 
     def reasons(self, x: np.ndarray, plain: dict, score: float, n: int = 3) -> list[dict]:
-        """The features that matter most: put each back to the usual value in turn and see how far the score falls."""
+        """The features that matter most: put each back to the usual value in turn and see how far the score falls.
+        One that takes off less than 2% is no reason."""
         tries = np.repeat(x[None], len(x), axis=0)
         np.fill_diagonal(tries, self.usual)
         falls = score - self.scorer.score(tries)
         return [{"feature": NAMES[i], "value": round(float(plain[NAMES[i]]), 4), "contribution": round(float(falls[i]), 4),
-                 "sentence": words(NAMES[i], plain[NAMES[i]])} for i in np.argsort(-falls)[:n] if falls[i] > 0]
+                 "sentence": words(NAMES[i], plain[NAMES[i]])} for i in np.argsort(-falls)[:n] if falls[i] > 0.02 * score]

@@ -32,8 +32,8 @@ FEATURES = {
     "rare_share": "{p} of requests to parts normal visitors rarely open",
     "values": "{v} different values tried on one page",
     "focus": "{p} of requests on one page",
-    "odd_chars": "{v} code-like characters in one address",
-    "longest": "an address {v} characters long",
+    "odd_chars": "{v} code-like characters in one web address",
+    "longest": "a web address {v} characters long",
     "bytes_out": "{b} downloaded",
     "write_share": "{p} of requests sending data",
     "agents": "{v} different browsers or programs",
@@ -44,7 +44,7 @@ NAMES = list(FEATURES)
 COUNTS = {"requests", "peak", "failed_logins", "accounts", "places", "rare_places", "values", "odd_chars", "longest",
           "bytes_out", "agents", "broken"}  # on a log scale for the model: 10 to 20 matters as much as 100 to 200
 
-_STATIC = re.compile(r"\.(js|css|png|jpe?g|gif|svg|ico|woff2?|ttf|map)$", re.I)
+_STATIC = re.compile(r"\.(js|css|png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|map)$", re.I)
 _NUMBER = re.compile(r"(?<=/)\d+(?=/|$)")
 _ODD = re.compile(r"""['"<>;(){}\[\]*|\\`$^\x00-\x1f]|\.\.|--|\ufffd""")
 
@@ -135,7 +135,7 @@ def vector(m: dict[str, float]) -> list[float]:
 
 
 def words(name: str, v: float) -> str:
-    """'14 failed logins', '83% of requests refused or failed', '61.2 MB downloaded'."""
+    """'14 failed logins', '83% of requests refused', '61.2 MB downloaded'."""
     b = f"{v / 1e6:.1f} MB" if v >= 1e6 else f"{v / 1e3:.0f} kB"
     text = FEATURES[name].format(v=f"{v:.0f}", p=f"{v:.0%}", b=b)
     if text.startswith("1 "):  # "1 failed logins" -> "1 failed login"

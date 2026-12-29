@@ -5,25 +5,23 @@
 
 Every attack type runs once, from an address of its own, while ordinary visitors shop. For each attack it prints which
 rules fired and how long after the first request the model's alert was there, then how many ordinary visitors got one.
+The lab's own background visitors and attacks stop meanwhile: they would use the same addresses.
 
 This checks that the live service does what the test in train.py promises. It isn't a second test: one run of each
 attack says little about how often it works. The attacks that take longer than this are stopped at the end.
 """
 import argparse
 import json
-import subprocess
 import time
 from datetime import datetime, timezone
 
-NET, FIRST = "netra_lab-net", 30
-QUICK = ["web_scan", "brute_force", "credential_stuffing", "sqli", "data_exfiltration", "account_takeover", "ssrf",
-         "evasion_low_slow_brute", "evasion_distributed_cred", "evasion_obfuscated_sqli", "evasion_xss_traversal",
-         "evasion_idor_enum", "evasion_slow_exfil", "evasion_account_enum"]
+from record import ALONE, CORE, EVASION, NET, NEW, sh
+
+FIRST = 30
+QUICK = [name for name in CORE + EVASION + NEW if name not in ALONE]
 HEAVY = ["evasion_slowloris", "http_flood"]  # these strain the shop, so they come last
-
-
-def sh(*cmd):
-    return subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+VISITORS_AT = 100  # and up: the attacks have the addresses below
+BACKGROUND = ["netra-benign-user-1", "netra-attacker2-1"]
 
 
 def ask(*cmd) -> list[list[str]]:
@@ -53,11 +51,24 @@ def main():
     a.add_argument("--minutes", type=float, default=5)
     a.add_argument("--visitors", type=int, default=40, help="how many at the same time")
     o = a.parse_args()
+    running = sh("docker", "ps", "--format", "{{.Names}}").stdout.split()
+    paused = [c for c in BACKGROUND if c in running]
+    if paused:
+        sh("docker", "stop", *paused)
+    try:
+        check(o)
+    finally:
+        sh("docker", "rm", "-f", "netra-live-visitors", *(f"netra-live-{n}" for n in QUICK + HEAVY))
+        if paused:
+            sh("docker", "start", *paused)
+
+
+def check(o):
     began = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
     end = time.time() + o.minutes * 60
     sh("docker", "rm", "-f", "netra-live-visitors")
-    r = sh("docker", "run", "-d", "--name", "netra-live-visitors", "--network", NET, "--ip", "172.30.0.100", "--cap-add", "NET_ADMIN",
-           "-e", f"VISITORS={o.visitors}", "-e", "VISITOR_FIRST=100", "-e", "VISITOR_LAST=249", "netra-benign-user")
+    r = sh("docker", "run", "-d", "--name", "netra-live-visitors", "--network", NET, "--ip", f"172.30.0.{VISITORS_AT}", "--cap-add", "NET_ADMIN",
+           "-e", f"VISITORS={o.visitors}", "-e", f"VISITOR_FIRST={VISITORS_AT}", "-e", "VISITOR_LAST=249", "netra-benign-user")
     if r.returncode:
         raise SystemExit(r.stderr)
     where = {name: f"172.30.0.{FIRST + i}" for i, name in enumerate(QUICK + HEAVY)}
@@ -70,7 +81,7 @@ def main():
     attack(HEAVY[1], where[HEAVY[1]])
     time.sleep(max(0, end - time.time()))
     visits = [json.loads(line) for line in sh("docker", "logs", "netra-live-visitors").stdout.splitlines() if line.startswith("{")]
-    sh("docker", "rm", "-f", "netra-live-visitors", *(f"netra-live-{n}" for n in where))
+    sh("docker", "stop", "-t", "1", "netra-live-visitors", *(f"netra-live-{n}" for n in where))
     time.sleep(8)  # the last lines are still on their way
 
     first = {ip: float(t) for ip, t in clickhouse(
@@ -87,7 +98,7 @@ def main():
         print(f"{name:26s} {after:>14s}   {rules.get(ip) or 'none'}")
     print(f"\nattack types with an AI alert: {sum(ip in alerts for ip in where.values())} of {len(where)}; "
           f"with a rule: {sum(bool(rules.get(ip)) for ip in where.values())} of {len(where)}")
-    shoppers = [ip for ip in first if ip not in where.values()]
+    shoppers = [ip for ip in first if ip.startswith("172.30.0.") and int(ip.split(".")[3]) >= VISITORS_AT]
     wrong = [ip for ip in shoppers if ip in alerts]
     finished = [v for v in visits if "kind" in v and "end" in v]
     print(f"ordinary visitors: {len(wrong)} of {len(shoppers)} addresses got an AI alert ({len(finished)} visits finished) {wrong or ''}")

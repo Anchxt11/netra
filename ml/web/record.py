@@ -1,16 +1,16 @@
 """Record the traffic the web model learns from and is tested on: real requests to the lab's shop.
 
-    python ml/web/record.py OUT_FOLDER 1     (40 minutes)
+    python ml/web/record.py OUT_FOLDER 1     (30 minutes)
     python ml/web/record.py OUT_FOLDER 2     (32 minutes; --seed N for other random visitors and attack times)
     python ml/web/record.py OUT_FOLDER 3     (32 minutes)
 
 Needs Docker, and the lab stopped (`make down`). It starts only what turns requests into events (Redpanda,
 processor, shop, gateway, Vector, normaliser), then:
 
-  part 1  ordinary visitors only
+  part 1  ordinary visitors only, more of them at the same time
   part 2  new visitors, a quarter of them of three unusual kinds, and 16 attack types, 4 runs each, every run from
           an address of its own
-  part 3  the same with other visitors and attack times, and 5 more attack types: the exam
+  part 3  the same with other visitors and attack times, and 7 more attack types: the exam
 
 What each part is for is in ml/web/train.py. Each is saved on its own: events-N.jsonl (rows of events.enriched),
 visits-N.jsonl (who the harmless visitors were) and attacks-N.jsonl (which address ran what, from when to when). Who
@@ -30,7 +30,8 @@ NEEDED = ["redpanda", "topic-init", "processor", "juice-shop", "gateway", "vecto
 CORE = ["web_scan", "brute_force", "credential_stuffing", "sqli", "data_exfiltration", "account_takeover", "ssrf", "http_flood"]
 EVASION = ["evasion_low_slow_brute", "evasion_distributed_cred", "evasion_obfuscated_sqli", "evasion_xss_traversal",
            "evasion_slowloris", "evasion_idor_enum", "evasion_slow_exfil", "evasion_account_enum"]
-NEW = ["abuse_fake_accounts", "abuse_review_spam", "abuse_coupon_guess", "abuse_basket_hoard", "abuse_reset_guess"]
+NEW = ["abuse_fake_accounts", "abuse_review_spam", "abuse_coupon_guess", "abuse_basket_hoard", "abuse_reset_guess",
+       "abuse_carding", "abuse_scraping"]
 ALONE = {"http_flood", "evasion_slowloris"}  # these strain the server: one at a time, at the end
 RUNS = 4
 NET = "netra_lab-net"
@@ -128,24 +129,27 @@ def main():
     a = argparse.ArgumentParser()
     a.add_argument("out", type=Path)
     a.add_argument("part", type=int, choices=(1, 2, 3))
-    a.add_argument("--minutes", type=float, help="default: 40 for part 1, 32 for the others")
+    a.add_argument("--minutes", type=float, help="default: 30 for part 1, 32 for the others")
     a.add_argument("--seed", type=int, help="default: the part's number")
-    a.add_argument("--visitors", type=int, default=55, help="how many at the same time")
+    a.add_argument("--visitors", type=int, help="how many at the same time (default: 80 in part 1, 55 in the others)")
     o = a.parse_args()
     o.out.mkdir(parents=True, exist_ok=True)
-    minutes, seed = o.minutes or (40 if o.part == 1 else 32), o.part if o.seed is None else o.seed
+    alone = o.part == 1  # nobody attacks: the visitors can have the attackers' addresses too
+    minutes, seed, count = o.minutes or (30 if alone else 32), o.part if o.seed is None else o.seed, o.visitors or (80 if alone else 55)
     say = lambda s: print(utc(), s, flush=True)
 
     compose("up", "-d", *NEEDED)
+    # `make lab` starts visitors of its own, at the same addresses, and attacks nobody writes down
+    sh("docker", "stop", "netra-benign-user-1", "netra-attacker2-1")
     say("pipeline up")
     time.sleep(15)
     shop, began = shop_state(), utc()
     events, tap = start_reading(o.out, o.part)
     name = f"netra-visitors-{o.part}"
-    visitors(name, 120, 249, o.visitors, 0.0 if o.part == 1 else 0.25, seed)  # the attacks have the addresses below
-    say(f"part {o.part}: {'ordinary visitors' if o.part == 1 else 'new visitors and the attacks'} for {minutes:g} min")
+    visitors(name, 20 if alone else 124, 249, count, 0.0 if alone else 0.25, seed)  # the attacks have .30 to .121
+    say(f"part {o.part}: {'ordinary visitors' if alone else 'new visitors and the attacks'} for {minutes:g} min")
     runs = []
-    if o.part == 1:
+    if alone:
         time.sleep(minutes * 60)
     else:
         runs = run_attacks(CORE + EVASION + (NEW if o.part == 3 else []), minutes, seed, say)
@@ -164,7 +168,7 @@ def main():
         (o.out / f"attacks-{o.part}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in runs), encoding="utf-8")
     ok = shop == shop_state()
     (o.out / f"recording-{o.part}.json").write_text(json.dumps(
-        {"began": began, "ended": utc(), "minutes": minutes, "visitors": o.visitors, "seed": seed, "shop_kept_running": ok}), encoding="utf-8")
+        {"began": began, "ended": utc(), "minutes": minutes, "visitors": count, "seed": seed, "shop_kept_running": ok}), encoding="utf-8")
     say(f"part {o.part} saved in {o.out}; the shop {'kept running' if ok else 'STOPPED OR RESTARTED: do not use this part'}")
 
 
