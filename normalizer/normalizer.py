@@ -32,8 +32,8 @@ def normalize(line: str | bytes) -> dict | None:
         g = json.loads(line)
         site, status, size = g["site"], int(g["status"]), int(g["bytes"])
         when = datetime.fromtimestamp(float(g["ts"]), tz=timezone.utc)
-        if not SITE.fullmatch(site):
-            raise ValueError("not a site's name")
+        if not SITE.fullmatch(site) or not isinstance(g["ip"], str):
+            raise ValueError("not a site's name and a visitor's address")
         sign_in = g.get("sign_in") or ""
         kind = "login" if sign_in else "data_transfer" if size > LARGE_TRANSFER else "http_request"
         worked = sign_in == "ok" if sign_in else status < 400

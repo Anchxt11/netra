@@ -81,7 +81,7 @@ async def approve(body: Approval, user: CurrentUser = Depends(analyst_or_admin))
 
 
 @router.delete("/fixes/{fix_id}")
-async def undo(fix_id: int, user: CurrentUser = Depends(analyst_or_admin)):
+async def undo(fix_id: Id, user: CurrentUser = Depends(analyst_or_admin)):
     row = await gateway.undo(fix_id, user.username)
     if row is None:
         raise HTTPException(404, "That fix is not in force any more.")

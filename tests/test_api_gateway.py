@@ -90,6 +90,7 @@ def test_approve_in_force_counted_undone(run):
         assert undone.json()["ended_by"] == "ana"
         assert (await report(client)).json()["fixes"] == []
         assert (await client.delete(f"/gateway/fixes/{fix['id']}")).status_code == 404  # twice changes nothing
+        assert (await client.delete(f"/gateway/fixes/{10**30}")).status_code == 422  # no such number in the database
         kept = await pool.fetchrow("SELECT approved_by, ended_by, stopped FROM gateway_fixes")
         assert tuple(kept) == ("ana", "ana", 40)  # the record stays
     run(scenario)

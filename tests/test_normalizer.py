@@ -48,5 +48,6 @@ def test_what_a_request_was(changes, kind, status, user):
 
 def test_a_line_that_cannot_be_used_is_skipped_not_guessed():
     for bad in ("", "not json", "[]", "null", json.dumps({**LINE, "site": "../x"}), json.dumps({**LINE, "status": "two"}),
-                json.dumps({**LINE, "ts": "soon"}), json.dumps({k: v for k, v in LINE.items() if k != "ip"})):
+                json.dumps({**LINE, "ts": "soon"}), json.dumps({k: v for k, v in LINE.items() if k != "ip"}),
+                json.dumps({**LINE, "ip": 7})):
         assert normalize(bad) is None, bad

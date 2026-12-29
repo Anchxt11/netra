@@ -74,6 +74,10 @@ class Visitor:
         return rows
 
 
+def sign_in():
+    return call("POST", "/auth/login", {"username": USER, "password": PASSWORD})[1]["access_token"]
+
+
 def until(condition, what, seconds=20):
     end = time.time() + seconds
     while time.time() < end:
@@ -95,7 +99,7 @@ def main():
     a.add_argument("--rounds", type=int, default=8, help="how many times to time a block")
     o = a.parse_args()
     network, net, gate, direct, path, protected = SITES[o.site]
-    token = call("POST", "/auth/login", {"username": USER, "password": PASSWORD})[1]["access_token"]
+    token = sign_in()
     approve = lambda address, action, minutes=5: call("POST", "/gateway/fixes", {"site": o.site, "addresses": [address], "action": action, "minutes": minutes}, token)
     fix_of = lambda i: next(f for f in call("GET", "/gateway", token=token)[1]["fixes"] if f["id"] == i)
     say = lambda label, text: print(f"{label:34s} {text}", flush=True)
@@ -136,6 +140,7 @@ def main():
     say("NETRA stopped, blocked address", f"{sum(r[1] == 403 for r in held)} of {len(held)} still refused; let in {free[0] - ends:+.1f} s after its end time")
     say("NETRA stopped, everyone else", f"{sum(r[1] == 200 for r in others)} of {len(others)} answered")
     until(_up, "NETRA to come back", 60)
+    token = sign_in()  # without a JWT_SECRET of its own, NETRA signs everyone out when it restarts
     call("DELETE", f"/gateway/fixes/{slowed['id']}", token=token)
     rows = other.close()
     say("another visitor, the whole time", f"{sum(r[1] == 200 for r in rows)} of {len(rows)} answered")
