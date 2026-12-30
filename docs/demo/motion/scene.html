@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>NETRA demo video</title>
+<link rel="icon" href="data:," />
+<!-- Every frame is a pure function of time: await window.renderAt(seconds). render.mjs steps through it and joins the frames.
+     What is said, where each number comes from, and what is real and what is a drawing: ../storyboard.md.
+     Colours, type and shapes are the dashboard's own (frontend/docs/DESIGN.md). -->
+<style>
+  @font-face { font-family: "Geist"; font-weight: 100 900; src: url("/fonts/geist.woff2") format("woff2"); }
+  @font-face { font-family: "Geist Mono"; font-weight: 100 900; src: url("/fonts/geist-mono.woff2") format("woff2"); }
+  @font-face { font-family: "Michroma"; src: url("/fonts/michroma.woff2") format("woff2"); }
+  :root {
+    --bg: #0A0A0B; --panel: #131315; --panel-2: #1B1B1E; --hi: #F3F0EC; --text: #D3CEC8; --muted: #ABA59F; --faint: #8F8984;
+    --rust: #E4572E; --ember: #FF8A5C; --ai: #B9A8FF; --ok: #4C8DFF; --on-rust: #1A0906; --unlit: rgba(255, 255, 255, 0.07);
+    --edge: rgba(255, 255, 255, 0.14); --line: rgba(255, 255, 255, 0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #000; overflow: hidden; }
+  #stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--bg); color: var(--hi); font-family: "Geist", sans-serif; -webkit-font-smoothing: antialiased; }
+  #gl, .layer { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+  .layer { pointer-events: none; }
+  i, b { font-style: normal; font-weight: inherit; }
+
+  /* Type: nothing below 28 px. Sentences 76, big numbers 170 and up, supporting lines 44, labels and notes 28 to 32. */
+  .tag { position: absolute; left: 124px; top: 88px; font-size: 30px; font-weight: 500; color: var(--muted); display: flex; align-items: center; gap: 18px; }
+  .tag b { background: var(--rust); color: var(--on-rust); font-weight: 600; border-radius: 999px; padding: 5px 20px 6px; }
+  .head { position: absolute; left: 120px; top: 156px; font-weight: 500; font-size: 80px; letter-spacing: -0.038em; line-height: 1.06; overflow: hidden; padding: 0 0.1em 0.14em 0; }
+  .head > span { display: inline-block; }
+  .head i, .plate i, .benefit i { color: var(--ember); }
+  .benefit { position: absolute; left: 124px; bottom: 128px; font-weight: 500; font-size: 46px; letter-spacing: -0.022em; line-height: 1.2; color: var(--text); padding-left: 30px; border-left: 6px solid var(--rust); }
+  .big { position: absolute; left: 114px; font-weight: 200; font-size: 250px; line-height: 0.86; letter-spacing: -0.06em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .big u { text-decoration: none; color: var(--faint); }
+  .big small { display: block; font-weight: 500; font-size: 32px; letter-spacing: -0.005em; line-height: 1; color: var(--ember); margin: 0 0 34px 8px; }
+  .big.rules { top: 384px; font-size: 130px; }
+  .big.ai { top: 584px; font-size: 236px; }
+  .big.rules small, .big.ai small { margin-bottom: 26px; }
+  .big.ai small { color: var(--ai); }
+  .big.rules u { font-size: 0.6em; letter-spacing: -0.03em; }
+  .big.ai u { font-size: 0.33em; letter-spacing: -0.03em; }
+  .mask { display: inline-block; overflow: hidden; vertical-align: bottom; }
+  .mask > span { display: inline-block; }
+  .shade { background: linear-gradient(90deg, var(--bg) 0, rgba(10, 10, 11, 0.97) 33%, rgba(10, 10, 11, 0.6) 43%, transparent 54%); }
+
+  /* S1: schools */
+  .count { position: absolute; transform: translateX(-50%); text-align: center; white-space: nowrap; }
+  .count p { font-weight: 200; font-size: 168px; line-height: 0.95; letter-spacing: -0.06em; font-variant-numeric: tabular-nums; }
+  .count p u { text-decoration: none; color: var(--faint); font-size: 0.62em; letter-spacing: -0.02em; }
+  .count span { display: block; margin-top: 8px; font-size: 36px; font-weight: 500; color: var(--text); letter-spacing: -0.015em; }
+
+  /* S2 and S8: a wall of alerts */
+  .wall { display: flex; flex-direction: column; justify-content: center; gap: 26px; }
+  #S2, #S8 { background: var(--bg); }
+  .lane { display: flex; gap: 24px; white-space: nowrap; will-change: transform; }
+  .pill { position: relative; flex: none; display: inline-flex; align-items: center; gap: 18px; height: 92px; padding: 0 44px 0 36px; border-radius: 999px; border: 2px solid var(--edge); background: var(--panel); font-size: 44px; font-weight: 500; letter-spacing: -0.02em; color: var(--text); }
+  .pill::before { content: ""; width: 16px; height: 16px; border-radius: 50%; background: var(--dot, var(--rust)); }
+  .foot { background: linear-gradient(0deg, var(--bg) 0, rgba(10, 10, 11, 0.94) 104px, transparent 220px); }
+  .plate { position: absolute; left: 0; right: 0; text-align: center; font-weight: 500; font-size: 84px; letter-spacing: -0.038em; line-height: 1.1; }
+  .plate span { display: inline-block; background: radial-gradient(closest-side, rgba(10, 10, 11, 0.98) 62%, rgba(10, 10, 11, 0.86) 82%, transparent); padding: 90px 190px 100px; }
+
+  /* the eye: a wipe shaped like the logo's outline */
+  #lids path { fill: none; stroke: var(--ember); stroke-width: 6; }
+
+  /* cards */
+  #title { background: var(--rust); color: var(--on-rust); }
+  #name { position: absolute; left: 108px; top: 372px; font-family: "Michroma", sans-serif; font-size: 236px; line-height: 1.12; letter-spacing: -0.035em; white-space: nowrap; }
+  .mark { position: absolute; background: currentColor; -webkit-mask: url("/brand/netra-mark.png") center / contain no-repeat; mask: url("/brand/netra-mark.png") center / contain no-repeat; }
+  #titlemark { left: 124px; top: 152px; width: 300px; height: 163px; }
+  #sub { position: absolute; left: 124px; top: 668px; font-weight: 400; font-size: 62px; letter-spacing: -0.03em; overflow: hidden; white-space: nowrap; padding-bottom: 8px; }
+  #sub > span, #endsub > span { display: inline-block; }
+  .rule { position: absolute; height: 4px; transform-origin: left center; background: currentColor; }
+  #titlemeta { position: absolute; left: 124px; right: 124px; top: 826px; display: flex; justify-content: space-between; font-size: 32px; font-weight: 500; letter-spacing: -0.01em; }
+
+  #work, #end { background: var(--hi); color: #121110; }
+  #worktag { position: absolute; left: 128px; top: 128px; font-size: 32px; font-weight: 500; color: #7A3A24; }
+  #worklines { position: absolute; left: 116px; top: 196px; font-weight: 600; font-size: 178px; line-height: 1.04; letter-spacing: -0.058em; white-space: nowrap; }
+  #worklines .mask { padding: 0 0.08em 0.1em 0; margin-bottom: -0.1em; }
+  #worklines b { color: var(--rust); }
+  #workmeta { position: absolute; left: 128px; top: 822px; font-size: 46px; font-weight: 400; letter-spacing: -0.02em; color: #4A4540; }
+
+  /* S4: clocks */
+  .clock { position: absolute; left: 0; top: 0; width: 640px; height: 640px; margin: -320px 0 0 -320px; transform-origin: center; }
+  .clock svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .clock div { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .clock h3 { font-size: 40px; font-weight: 500; letter-spacing: -0.02em; color: var(--text); }
+  .clock p { font-size: 156px; font-weight: 200; line-height: 1.12; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+  .clock em { font-style: normal; font-size: 30px; color: var(--muted); }
+  #first { position: absolute; left: 1360px; top: 164px; transform-origin: center; background: var(--rust); color: var(--on-rust); font-weight: 600; font-size: 36px; letter-spacing: -0.01em; border-radius: 999px; padding: 14px 34px 16px; }
+
+  /* S4: the button */
+  #press { position: absolute; left: 124px; top: 420px; height: 112px; padding: 0 78px; border-radius: 30px; background: var(--ok); color: #04122B; font-weight: 600; font-size: 46px; letter-spacing: -0.02em; display: flex; align-items: center; }
+  .pointer { position: absolute; left: 0; top: 0; width: 64px; height: 64px; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55)); }
+  .ripple { position: absolute; left: 0; top: 0; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; border: 4px solid #fff; }
+
+  /* S5: the settings file */
+  #file { position: absolute; left: 124px; top: 372px; width: 860px; height: 450px; border-radius: 30px; background: rgba(19, 19, 21, 0.94); border: 2px solid var(--edge); overflow: hidden; }
+  #file h4 { height: 74px; padding: 0 36px; display: flex; align-items: center; border-bottom: 2px solid var(--line); font: 500 30px "Geist Mono", monospace; color: var(--muted); }
+  #file pre { padding: 30px 36px; font: 400 33px/1.86 "Geist Mono", monospace; letter-spacing: -0.02em; color: var(--muted); }
+  #file pre b { color: var(--hi); }
+  #file pre s { text-decoration: none; color: var(--ember); }
+  #sitename { position: absolute; font-size: 40px; font-weight: 500; letter-spacing: -0.02em; color: var(--hi); transform: translateX(-50%); white-space: nowrap; }
+
+  /* S7: the dashboard, filmed */
+  #heads7 .head { top: 128px; font-size: 76px; white-space: nowrap; }
+  #S7 .tag { top: 66px; }
+  #screen { position: absolute; left: 120px; top: 250px; width: 1680px; height: 776px; border-radius: 30px; overflow: hidden; background: var(--bg); box-shadow: 0 0 0 2px var(--edge), 0 40px 120px rgba(0, 0, 0, 0.6); }
+  #row7 { position: absolute; left: 0; top: 0; border: 4px solid var(--ember); border-radius: 26px; }
+  #film { position: absolute; left: 0; top: 0; width: 1680px; height: 945px; transform-origin: 0 0; }
+
+  /* end card */
+  #endmark { left: 760px; top: 196px; width: 400px; height: 217px; color: #121110; }
+  #endname { position: absolute; left: 0; right: 0; top: 440px; text-align: center; font-family: "Michroma", sans-serif; font-size: 168px; line-height: 1.15; letter-spacing: -0.02em; }
+  #endsub { position: absolute; left: 0; right: 0; top: 668px; text-align: center; font-weight: 400; font-size: 56px; letter-spacing: -0.03em; overflow: hidden; color: #4A4540; padding-bottom: 10px; }
+  #endurl { position: absolute; left: 50%; top: 800px; background: var(--rust); color: var(--on-rust); border-radius: 999px; padding: 20px 46px 23px; font-weight: 600; font-size: 42px; letter-spacing: -0.02em; white-space: nowrap; }
+  #endmeta { position: absolute; left: 0; right: 0; top: 930px; text-align: center; font-size: 30px; font-weight: 500; color: #6B645D; }
+
+  #note { position: absolute; left: 124px; bottom: 52px; font-size: 28px; font-weight: 400; letter-spacing: -0.005em; color: var(--muted); }
+  #bar { position: absolute; left: 0; right: 0; bottom: 20px; display: flex; gap: 10px; justify-content: center; }
+  #bar i { display: block; width: 62px; height: 6px; border-radius: 3px; }
+  #work { z-index: 2; }                          /* lifts away in front of the scene that follows */
+  #lids, #vig { z-index: 3; }
+  #note, #bar { z-index: 4; }
+  #vig { background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.42) 100%); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl" width="1920" height="1080"></canvas>
+
+  <div class="layer" id="S1">
+    <p class="tag" id="t1"><b>The problem</b>Schools and colleges</p>
+    <p class="head" id="h1"><span>They get <i>attacked</i> too.</span></p>
+    <div class="count" id="c0"><p></p><span>of secondary schools</span></div>
+    <div class="count" id="c1"><p></p><span>of colleges</span></div>
+    <div class="count" id="c2"><p></p><span>of universities</span></div>
+  </div>
+
+  <div class="layer" id="S2">
+    <div class="layer wall" id="wall"></div>
+    <div class="layer foot"></div>
+    <p class="plate" id="p2a" style="top: 272px"><span>Big organisations never<br />look into <i>42%</i> of their alerts.</span></p>
+    <p class="plate" id="p2b" style="top: 214px"><span>And a school with<br /><i>one IT person?</i></span></p>
+  </div>
+
+  <div class="layer" id="SA">
+    <div class="layer shade"></div>
+    <p class="tag" id="ta"><b>01</b>What sets NETRA apart</p>
+    <p class="head" id="ha"><span>It spots attacks<br /><i>no rule covers</i>.</span></p>
+    <p class="big rules" id="na1"><small>The rules caught</small><span></span></p>
+    <p class="big ai" id="na2"><small>The AI caught</small><span></span></p>
+    <p class="benefit" id="ba" style="bottom: 118px">It learned only what <i>ordinary visitors</i> do.</p>
+  </div>
+
+  <div class="layer" id="S4">
+    <div class="layer shade"></div>
+    <div id="A4">
+      <p class="tag" id="t4a"><b>02</b>What sets NETRA apart</p>
+      <p class="head" id="h4a"><span>Every attack<br />gets a <i>clock</i>.</span></p>
+      <div id="clocks"></div>
+      <p id="first">This one first</p>
+      <p class="benefit" id="b4a">Ranked by how bad,<br />how sure <i>and how soon.</i></p>
+    </div>
+    <div id="B4">
+      <p class="tag" id="t4b"><b>03</b>What sets NETRA apart</p>
+      <p class="head" id="h4b"><span>You press <i>Block</i>.<br />It really happens.</span></p>
+      <p id="press">Block</p>
+      <p class="big" id="n4" style="top: 578px"><small>From your click to a blocked attacker</small><span id="secs"></span></p>
+      <p class="benefit" id="b4b" style="bottom: 118px">Everyone else <i>still gets in.</i></p>
+      <div class="ripple" id="r4"></div>
+      <svg class="pointer" id="m4" viewBox="0 0 24 24"><path d="M5 2.5 L5 19 L9.4 15.2 L12.2 21.4 L15 20.2 L12.2 14.1 L18 13.6 Z" fill="#fff" stroke="#0A0A0B" stroke-width="1.2" stroke-linejoin="round" /></svg>
+    </div>
+    <div id="C4">
+      <p class="tag" id="t5"><b>04</b>What sets NETRA apart</p>
+      <p class="head" id="h5"><span>It fits <i>any website</i>.</span></p>
+      <div id="file"><h4 id="fname"></h4><pre id="flines"></pre></div>
+      <p id="sitename"></p>
+      <p class="benefit" id="b5" style="bottom: 118px">One settings file. <i>The site itself stays as it is.</i></p>
+    </div>
+  </div>
+
+  <div class="layer" id="work">
+    <p id="worktag">The work behind it</p>
+    <div id="worklines"></div>
+    <div class="rule" id="workrule" style="left: 128px; top: 786px; width: 1664px"></div>
+    <p id="workmeta">Tested with attacks we ran ourselves. What it missed is published too.</p>
+  </div>
+
+  <div class="layer" id="S7">
+    <p class="tag" id="t7"></p>
+    <div id="heads7"></div>
+    <div id="screen">
+      <img id="film" alt="" />
+      <div id="row7"></div>
+      <div class="ripple" id="r7"></div>
+      <svg class="pointer" id="m7" viewBox="0 0 24 24"><path d="M5 2.5 L5 19 L9.4 15.2 L12.2 21.4 L15 20.2 L12.2 14.1 L18 13.6 Z" fill="#fff" stroke="#0A0A0B" stroke-width="1.2" stroke-linejoin="round" /></svg>
+    </div>
+  </div>
+
+  <div class="layer" id="S8">
+    <div class="layer wall" id="wall8"></div>
+    <p class="plate" id="p8" style="top: 214px"><span>Next time, you’ll know<br /><i>which one comes first.</i></span></p>
+  </div>
+
+  <div class="layer" id="title">
+    <div class="mark" id="titlemark"></div>
+    <p id="name"></p>
+    <p id="sub"><span>For teams with an IT person and no security team.</span></p>
+    <div class="rule" id="titlerule" style="left: 124px; top: 796px; width: 1672px"></div>
+    <div id="titlemeta"><span>Winner, Microsoft Hackathon</span><span>Attacks in. Decisions out.</span><span>Student Edition, 2026</span></div>
+  </div>
+
+  <div class="layer" id="end">
+    <div class="mark" id="endmark"></div>
+    <p id="endname">NETRA</p>
+    <p id="endsub"><span>We watch the stream. You make the call.</span></p>
+    <p id="endurl">netrafrontend.vercel.app</p>
+    <p id="endmeta">Try it in your browser, with simulated traffic</p>
+  </div>
+
+  <svg class="layer" id="lids" viewBox="0 0 1920 1080"><path /></svg>
+  <div class="layer" id="vig"></div>
+  <p id="note"></p>
+  <div id="bar"></div>
+</div>
+
+<script type="module">
+import * as THREE from "/three/three.module.js";
+
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const lerp = (a, b, k) => a + (b - a) * k;
+const outExpo = (k) => (k >= 1 ? 1 : 1 - Math.pow(2, -10 * k));
+const inOutCubic = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+const inOutSine = (k) => -(Math.cos(Math.PI * k) - 1) / 2;
+const outBack = (k) => (k <= 0 ? 0 : 1 + 2.4 * Math.pow(k - 1, 3) + 1.4 * Math.pow(k - 1, 2));
+const rng = (seed) => { let s = seed >>> 0; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; };
+const show = (el, on) => { el.style.visibility = on ? "inherit" : "hidden"; };
+
+// the dashboard, filmed by record.mjs: frames, where the pointer was, and the clicks (film/film.json)
+const film = await fetch("/film/film.json").then((r) => (r.ok ? r.json() : null)).catch(() => null);
+// How it is cut. from: second of the film; outline: from this second of the film on, a line around the new attack's row; camera: [second of the shot, x, y, zoom], x and y in the dashboard's own pixels; heads: [from, to, sentence]
+const CUT = {
+  tag: "<b>See it work</b>The real dashboard, with a simulated attack. Cut for length.",
+  shots: [
+    { from: 7.2, seconds: 2.2, outline: 8.35, camera: [[0, 720, 333, 1], [0.5, 720, 333, 1], [1.8, 379, 560, 1.9]], heads: [[0.1, null, "Someone is trying <i>stolen passwords</i>."]] },
+    { from: 10.8, seconds: 2.4, outline: 0, camera: [[0, 379, 560, 1.9], [2.4, 379, 500, 1.9]], heads: [[-9, 2.4, "Someone is trying <i>stolen passwords</i>."]] },
+    { from: 15.2, seconds: 12.6, camera: [[0, 662, 346, 1.55], [3.9, 662, 346, 1.55], [4.9, 662, 385, 1.5], [6.2, 662, 385, 1.5], [7.2, 662, 610, 1.72]],
+      heads: [[0.05, 3.8, "One works. NETRA <i>explains what happened</i>."], [3.9, 7.1, "It suggests fixes, <i>and says why</i>."], [7.2, 10.3, "One click, and they are <i>blocked</i>."], [10.4, null, "Changed your mind? <i>Undo</i>."]] },
+  ],
+};
+const FILM = film ? CUT.shots.reduce((s, x) => s + x.seconds, 0) : 4;
+
+const T = { S1: 0, S2: 6.1, S3: 11.6, SA: 14.3, S4: 20.5, S4b: 25.7, S5: 32.9, S6: 38.3, S7: 42.5 };
+T.S8 = T.S7 + FILM; T.S9 = T.S8 + 3.2;
+window.FPS = 30; window.DURATION = T.S9 + 4.1; window.T = T;
+const STARTS = [T.S1, T.S2, T.S3, T.SA, T.S4, T.S4b, T.S5, T.S6, T.S7, T.S8, T.S9];
+$("bar").innerHTML = STARTS.map(() => "<i></i>").join("");
+const ticks = [...$("bar").children];
+
+function sentence(el, t, t0, t1) {
+  el.firstElementChild.style.transform = `translateY(${lerp(116, 0, outExpo(prog(t, t0, t0 + 0.75)))}%)`;
+  el.style.opacity = (t >= t0 - 0.02 ? 1 : 0) * (t1 == null ? 1 : 1 - prog(t, t1 - 0.25, t1));
+}
+function rise(el, t, t0, t1, dy = 34, extra = "") {
+  const p = outExpo(prog(t, t0, t0 + 0.75));
+  el.style.opacity = p * (t1 == null ? 1 : 1 - prog(t, t1 - 0.25, t1));
+  el.style.transform = `${extra} translateY(${lerp(dy, 0, p)}px)`;
+}
+const letters = (el, text) => { el.innerHTML = [...text].map((c) => `<span class="mask"><span>${c}</span></span>`).join(""); return [...el.querySelectorAll(".mask > span")]; };
+const nameL = letters($("name"), "NETRA");
+$("worklines").innerHTML = ["No security team", "No new code", "One person decides"].map((l) => `<div><span class="mask"><span>${l}<b>.</b></span></span></div>`).join("");
+const workL = [...document.querySelectorAll("#worklines .mask > span")];
+
+/* ------------------------------------------------------------------ 3D */
+const INK = 0x0a0a0b;
+const col = (h) => new THREE.Color(h);
+const C = { ink: col("#0A0A0B"), slab: col("#26262B"), slab2: col("#34343A"), bone: col("#F3F0EC"), ash: col("#8F8984"), rust: col("#E4572E"), ember: col("#FF8A5C"), hot: col("#FFD2BD"), ok: col("#4C8DFF"), okHot: col("#CFE0FF") };
+const renderer = new THREE.WebGLRenderer({ canvas: $("gl"), antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1); renderer.setSize(1920, 1080, false); renderer.setClearColor(INK);
+const M = new THREE.Matrix4(), V = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), E = new THREE.Euler(), K = new THREE.Color();
+const cube = new THREE.BoxGeometry(1, 1, 1);
+const put = (mesh, i, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) => { M.compose(V.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), S.set(Math.max(1e-4, sx), Math.max(1e-4, sy), Math.max(1e-4, sz))); mesh.setMatrixAt(i, M); };
+const many = (n, mat, parent) => { const m = new THREE.InstancedMesh(cube, mat, n); m.frustumCulled = false; for (let i = 0; i < n; i++) { put(m, i, 0, -999, 0, 0, 0, 0); m.setColorAt(i, C.bone); } parent.add(m); return m; };
+function world() {
+  const s = new THREE.Scene(); s.fog = new THREE.Fog(INK, 130, 330);
+  s.add(new THREE.HemisphereLight(0xfff3ec, 0x1a1214, 1.5));
+  const key = new THREE.DirectionalLight(0xffffff, 2.3); key.position.set(-70, 130, 90); s.add(key);
+  return s;
+}
+
+/* S1: a hundred blocks for each kind of school. As many are hit as the survey found. */
+const A = world(), camA = new THREE.PerspectiveCamera(26, 16 / 9, 1, 900);
+const SHARES = [73, 88, 98], GAP = 2.75, OFF = 39;
+const r1 = rng(4);
+const plots = SHARES.flatMap((share, g) => {
+  const order = Array.from({ length: 100 }, (_, i) => i);
+  for (let i = 99; i > 0; i--) { const j = Math.floor(r1() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+  const hitAt = new Array(100).fill(null);
+  order.slice(0, share).forEach((idx, k) => { hitAt[idx] = 1.35 + 2.75 * Math.pow((k + 1) / share, 0.82) + (r1() - 0.5) * 0.05; });
+  return hitAt.map((hit, i) => ({ g, hit, x: (g - 1) * OFF + (i % 10 - 4.5) * GAP, z: (Math.floor(i / 10) - 4.5) * GAP, pop: 0.35 + g * 0.16 + (i % 10 + Math.floor(i / 10)) * 0.022 }));
+});
+const plotM = many(300, new THREE.MeshLambertMaterial({}), A);
+const sparkM = many(300, new THREE.MeshBasicMaterial({ fog: false }), A);
+for (let i = 0; i < 300; i++) sparkM.setColorAt(i, C.ember);
+const FALL = 0.42;
+function schools(a) {
+  const got = [0, 0, 0];
+  plots.forEach((p, i) => {
+    const inn = outBack(prog(a, p.pop, p.pop + 0.45)), h = p.hit == null ? 0 : outBack(prog(a, p.hit, p.hit + 0.4)), flash = p.hit == null ? 0 : a >= p.hit ? 1 - prog(a, p.hit, p.hit + 0.7) : 0;
+    if (p.hit != null && a >= p.hit) got[p.g]++;
+    const height = lerp(1.0, 4.2, h) * inn;
+    put(plotM, i, p.x, height / 2, p.z, 2.25 * inn, height, 2.25 * inn);
+    plotM.setColorAt(i, K.copy(C.slab).lerp(C.rust, clamp(h)).lerp(C.hot, 0.85 * flash));
+    const f = p.hit == null ? 0 : prog(a, p.hit - FALL, p.hit);
+    if (f > 0 && f < 1) put(sparkM, i, p.x - (1 - f) * 3, lerp(19, 2.5, f * f), p.z, 0.55, 4.4 * Math.min(1, f * 4), 0.55, 0, 0, -0.12); else put(sparkM, i, 0, -999, 0, 0, 0, 0);
+  });
+  plotM.instanceMatrix.needsUpdate = plotM.instanceColor.needsUpdate = sparkM.instanceMatrix.needsUpdate = true;
+  const o = inOutSine(prog(a, 0, 6.8)), az = lerp(-0.16, 0.14, o);
+  camA.position.set(150 * Math.sin(az), lerp(82, 74, o), 150 * Math.cos(az)); camA.lookAt(0, 0, 3); camA.setViewOffset(1920, 1080, 0, -86, 1920, 1080); camA.updateMatrixWorld();
+  renderer.render(A, camA);
+  const spots = SHARES.map((share, g) => { V.set((g - 1) * OFF, 0, 5 * GAP + 2).project(camA); return [((V.x + 1) / 2) * 1920, ((1 - V.y) / 2) * 1080 + 4]; });
+  const base = Math.max(...spots.map((s) => s[1]));
+  SHARES.forEach((share, g) => {
+    const el = $("c" + g); el.style.left = spots[g][0] + "px"; el.style.top = base + "px";
+    el.style.opacity = prog(a, 0.9 + g * 0.12, 1.3 + g * 0.12);
+    el.firstElementChild.innerHTML = `${got[g]}<u>%</u>`;
+  });
+}
+
+/* SA: the web model's exam (docs/ML_WEB.md). One block is one visit: 92 attacks among 292 harmless ones. First the rules look, then the AI. */
+const X = world(), camX = new THREE.PerspectiveCamera(28, 16 / 9, 1, 900), NX = 24, NZ = 16, STEP = 2.7, WIDE = NX * STEP + 6;
+const RULES = [1.0, 1.95], MODEL = [2.6, 3.95];                              // when each of them crosses the field
+const rX = rng(77);
+const visits = [["both", 36], ["rules", 4], ["ai", 44], ["missed", 8], ["harmless", 292]].flatMap(([kind, n]) => Array.from({ length: n }, () => kind));
+for (let i = visits.length - 1; i > 0; i--) { const j = Math.floor(rX() * (i + 1)); [visits[i], visits[j]] = [visits[j], visits[i]]; }
+visits.forEach((kind, i) => {
+  const x = (i % NX - (NX - 1) / 2) * STEP, z = (Math.floor(i / NX) - (NZ - 1) / 2) * STEP, k = x / WIDE + 0.5;
+  visits[i] = { x, z, h: 1 + rX() * 1.1, sway: rX() * 6.3, pop: 0.1 + k * 0.5 + rX() * 0.12,
+    rules: kind === "both" || kind === "rules" ? lerp(...RULES, k) : null, ai: kind === "both" || kind === "ai" ? lerp(...MODEL, k) : null };
+});
+const visitM = many(visits.length, new THREE.MeshLambertMaterial({}), X);
+{ const g = new THREE.GridHelper(700, 70, 0x232327, 0x18181b); g.position.y = -0.4; X.add(g); }
+const LILAC = col("#B9A8FF"), LILAC_HOT = col("#F4F0FF");
+const beam = (colour) => { const m = new THREE.Mesh(cube, new THREE.MeshBasicMaterial({ color: colour, fog: false })), c = new THREE.Mesh(cube, new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.13, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); m.scale.set(0.4, 0.4, NZ * STEP + 6); c.scale.set(0.2, 13, NZ * STEP + 6); c.position.y = 6.5; const g = new THREE.Group(); g.add(m, c); X.add(g); return g; };
+const beams = [[beam(0xe4572e), RULES], [beam(0xb9a8ff), MODEL]];
+function exam(a) {
+  let byRules = 0, byAI = 0;
+  visits.forEach((v, i) => {
+    const inn = outBack(prog(a, v.pop, v.pop + 0.45)), r = v.rules == null ? 0 : outBack(prog(a, v.rules, v.rules + 0.4)), m = v.ai == null ? 0 : outBack(prog(a, v.ai, v.ai + 0.4));
+    if (v.rules != null && a >= v.rules) byRules++; if (v.ai != null && a >= v.ai) byAI++;
+    const flash = (at) => (at == null || a < at ? 0 : 1 - prog(a, at, at + 0.6)), h = (v.h + 0.35 * Math.sin(a * 1.7 + v.sway)) * inn + 4.4 * Math.max(r, m) + 1.8 * m;
+    put(visitM, i, v.x, h / 2 - 0.4, v.z, 2.1 * inn, h, 2.1 * inn);
+    visitM.setColorAt(i, K.copy(C.slab2).lerp(C.rust, clamp(r)).lerp(C.hot, 0.8 * flash(v.rules)).lerp(LILAC, clamp(m)).lerp(LILAC_HOT, 0.8 * flash(v.ai)));
+  });
+  visitM.instanceMatrix.needsUpdate = visitM.instanceColor.needsUpdate = true;
+  for (const [g, [from, to]] of beams) { const k = (a - from) / (to - from); g.visible = k > -0.04 && k < 1.04; g.position.x = (k - 0.5) * WIDE; }
+  const o = inOutSine(prog(a, 0, T.S4 - T.SA)), az = lerp(-0.42, -0.2, o), R = lerp(146, 137, o);
+  camX.position.set(R * Math.sin(az), lerp(66, 58, o), R * Math.cos(az)); camX.lookAt(0, 0, 0); camX.setViewOffset(1920, 1080, -375, -20, 1920, 1080);
+  renderer.render(X, camX);
+  return [byRules, byAI];
+}
+
+/* S4 and S5: visitors stream through the gateway to a website. The window is built of blocks, so it can turn into another site. */
+const B = world(), camB = new THREE.PerspectiveCamera(30, 16 / 9, 1, 900), lane = new THREE.Group(); B.add(lane);
+B.fog.near = 150; B.fog.far = 380;
+const floor = new THREE.GridHelper(700, 70, 0x232327, 0x18181b); floor.position.y = -1.5; B.add(floor);
+const GATE = 0, SITE = 52, FROM = -150, CELL = 1.42, WC = 30, WR = 20;       // the stream runs along x
+const WINDOW_Y = (WR * CELL) / 2;
+const paint = {                                                          // 30 x 20 cells, row 0 on top
+  blank() { const g = Array.from({ length: WR }, () => new Array(WC).fill("p")); for (let c = 0; c < WC; c++) { g[0][c] = "b"; g[1][c] = "b"; } g[0][1] = "r"; g[0][3] = g[0][5] = "a"; for (let c = 9; c < 24; c++) g[0][c] = "d"; return g; },
+  box(g, r, c, h, w, k) { for (let y = r; y < r + h; y++) for (let x = c; x < c + w; x++) if (g[y]) g[y][x] = k; },
+  shop() { const g = this.blank(); this.box(g, 3, 2, 1, 9, "h"); this.box(g, 3, 24, 1, 4, "e"); for (const r of [6, 13]) for (const c of [2, 9, 16, 23]) { this.box(g, r, c, 4, 5, r === 6 && c === 9 ? "e" : "d"); this.box(g, r + 5, c, 1, 3, "a"); } return g; },
+  code() { const g = this.blank(); for (let r = 3; r < 19; r += 2) this.box(g, r, 2, 1, [4, 3, 5, 4, 3, 5, 4, 3][(r - 3) / 2], "a"); this.box(g, 2, 8, 18, 1, "b"); const L = [[0, 9], [2, 13], [2, 7], [4, 11], [4, 9], [2, 4], [0, 12], [2, 8]]; L.forEach(([i, w], k) => this.box(g, 3 + k * 2, 10 + i, 1, w, k === 3 ? "e" : k % 3 === 1 ? "h" : "d")); return g; },
+  login() { const g = this.blank(); this.box(g, 3, 7, 16, 16, "b"); this.box(g, 5, 10, 1, 10, "h"); this.box(g, 8, 9, 2, 12, "d"); this.box(g, 11, 9, 2, 12, "d"); this.box(g, 15, 9, 2, 12, "e"); return g; },
+};
+const SITES = [paint.shop(), paint.code(), paint.login()];
+const INKS = { p: [C.slab, 0.7], b: [C.slab2, 1.0], d: [col("#55555D"), 1.5], a: [C.ash, 1.5], h: [C.bone, 1.9], r: [C.rust, 1.6], e: [C.ember, 2.0] };
+const winM = many(WC * WR, new THREE.MeshLambertMaterial({}), lane);
+const dotsN = 33 * 23, dotM = many(dotsN, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.95 }), lane);
+const postM = new THREE.MeshLambertMaterial({ color: 0x8f8984 });
+const HALF = 25.5, TALL = 33;
+[[HALF, TALL / 2, 1.1, TALL], [-HALF, TALL / 2, 1.1, TALL]].forEach(([z, y, d, h]) => { const m = new THREE.Mesh(cube, postM); m.position.set(GATE, y - 1.5, z); m.scale.set(1.1, h, d); lane.add(m); });
+{ const m = new THREE.Mesh(cube, postM); m.position.set(GATE, TALL - 1.5, 0); m.scale.set(1.1, 1.1, HALF * 2 + 1.1); lane.add(m); }
+
+const r2 = rng(12);
+const B0 = T.S4b - 4.5;                                                  // the stream is already running when the scene opens
+const PRESS = T.S4b + 2.15, FORCE = PRESS + 1.8;                           // the counter runs in real time: 1.8 s, as measured
+const visitors = Array.from({ length: 210 }, (_, i) => ({ t: B0 + i * 0.085 + r2() * 0.05, v: 34 + r2() * 9, y: 2 + r2() * 27, z: (r2() - 0.5) * 42, s: 0.95 + r2() * 0.5, spin: r2() * 6 }));
+const attackers = Array.from({ length: 170 }, (_, i) => {
+  const o = { t: B0 + 0.5 + i * 0.078 + r2() * 0.03, v: 62 + r2() * 8, y: 12 + (r2() + r2() - 1) * 9, z: 1 + (r2() + r2() - 1) * 13, s: 1.35 + r2() * 0.55, spin: r2() * 6 };
+  o.gate = o.t + (GATE - FROM) / o.v; o.hit = o.t + (SITE - FROM) / o.v; o.stopped = o.gate >= FORCE;
+  return o;
+}).filter((o) => o.t < T.S5 + 3.2);
+const SH = 9, bits = attackers.map(() => Array.from({ length: SH }, () => ({ x: -(8 + r2() * 26), y: 4 + r2() * 20, z: (r2() - 0.5) * 34, s: 0.35 + r2() * 0.5, w: (r2() - 0.5) * 20 })));
+const visM = many(visitors.length, new THREE.MeshLambertMaterial({}), lane);
+const attM = many(attackers.length, new THREE.MeshBasicMaterial({}), lane);
+const bitM = many(attackers.length * SH, new THREE.MeshBasicMaterial({}), lane);
+attackers.forEach((_, i) => { attM.setColorAt(i, C.ember); for (let k = 0; k < SH; k++) bitM.setColorAt(i * SH + k, k % 3 ? C.rust : C.ember); });
+const SWAP = [T.S5 + 1.75, T.S5 + 3.45];                                  // the website turns into another one, twice
+
+function gateway(t) {
+  // the website, cell by cell
+  const hits = attackers.filter((o) => !o.stopped && t >= o.hit && t < o.hit + 0.55);
+  for (let r = 0; r < WR; r++) for (let c = 0; c < WC; c++) {
+    const i = r * WC + c, y = (WR - r - 0.5) * CELL, z = (c - WC / 2 + 0.5) * CELL, wave = (c + r) * 0.012;
+    let k = 0, flip = 1;
+    SWAP.forEach((s, n) => { const p = prog(t, s + wave, s + wave + 0.5); if (p > 0.5) k = n + 1; if (p > 0 && p < 1) flip = Math.abs(1 - 2 * p); });
+    const [ink, deep] = INKS[SITES[k][r][c]], born = outBack(prog(t, T.S4b - 0.25 + wave * 1.6, T.S4b + 0.3 + wave * 1.6));
+    let heat = 0; for (const o of hits) { const d = Math.hypot(o.y - y, o.z - z); if (d < 6.5) heat = Math.max(heat, (1 - d / 6.5) * (1 - prog(t, o.hit, o.hit + 0.55))); }
+    put(winM, i, SITE - deep / 2 + heat * 2.6, y, z, deep * flip, CELL * 0.9 * born, CELL * 0.9 * born * Math.max(0.04, flip));
+    winM.setColorAt(i, K.copy(ink).lerp(C.rust, clamp(heat * 1.5)).lerp(C.hot, clamp(heat * 1.3 - 0.75)));
+  }
+  // the gateway's shield: quiet dots, blue once the block is in force, brighter where an attacker hits it
+  const bumps = attackers.filter((o) => o.stopped && t >= o.gate && t < o.gate + 0.6);
+  for (let i = 0; i < dotsN; i++) {
+    const c = i % 33, r = Math.floor(i / 33), z = (c - 16) * 1.5, y = r * 1.4 + 0.2, d0 = Math.hypot(y - 12, z - 1), w = FORCE + d0 * 0.016, on = outExpo(prog(t, w, w + 0.35)), edge = t >= w ? 1 - prog(t, w, w + 0.5) : 0;
+    let bump = 0; for (const o of bumps) { const d = Math.abs(Math.hypot(o.y - y, o.z - z) - prog(t, o.gate, o.gate + 0.6) * 9); if (d < 2) bump = Math.max(bump, (1 - d / 2) * (1 - prog(t, o.gate, o.gate + 0.6))); }
+    const sz = lerp(0.12, 0.42, on) + 0.75 * edge + 0.7 * bump;
+    put(dotM, i, GATE, y, z, 0.12, sz, sz); dotM.setColorAt(i, K.copy(C.ash).lerp(C.ok, on).lerp(C.okHot, clamp(edge * 0.9 + bump)));
+  }
+  visitors.forEach((o, i) => {
+    const x = FROM + (t - o.t) * o.v, end = prog(x, SITE - 7, SITE - 1), on = x > FROM && x < SITE ? prog(x, FROM, FROM + 25) * (1 - end) : 0, s = o.s * on;
+    put(visM, i, x, o.y, o.z, s * 1.7, s, s, 0, 0, 0);
+  });
+  attackers.forEach((o, i) => {
+    const x = FROM + (t - o.t) * o.v, stop = o.stopped ? GATE - 1 : SITE - 1.5, on = x > FROM && x < stop ? 1 : 0, s = o.s * on;
+    put(attM, i, x, o.y, o.z, s * 3.1, s * 0.8, s * 0.8);
+    const u = t - o.gate, live = o.stopped && u > 0 && u < 0.95;
+    for (let k = 0; k < SH; k++) { const b = bits[i][k], z = i * SH + k; if (!live) { put(bitM, z, 0, -999, 0, 0, 0, 0); continue; } const g = b.s * (1 - prog(u, 0.45, 0.95)) * 1.5; put(bitM, z, GATE - 1 + b.x * u, Math.max(-1.2, o.y + b.y * u - 34 * u * u), o.z + b.z * u, g, g, g, b.w * u, b.w * u, 0); }
+  });
+  for (const m of [winM, dotM, visM, attM, bitM]) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
+  const o = inOutSine(prog(t, T.S4b - 0.3, T.S6)), near = inOutCubic(prog(t, T.S5 - 0.3, T.S5 + 1.1));
+  lane.rotation.y = lerp(0.98, 0.76, o); lane.position.set(lerp(-4, -13, near), 0, 0);
+  camB.position.set(lerp(-16, 6, o), lerp(46, 34, o), lerp(150, 124, near)); camB.lookAt(4, 13, 0); camB.setViewOffset(1920, 1080, lerp(-350, -470, near), lerp(30, 34, near), 1920, 1080); camB.updateMatrixWorld();
+  renderer.render(B, camB);
+  lane.updateMatrixWorld(); V.set(SITE, WR * CELL + 4.5, 0).applyMatrix4(lane.matrixWorld).project(camB);
+  $("sitename").style.left = ((V.x + 1) / 2) * 1920 + "px"; $("sitename").style.top = ((1 - V.y) / 2) * 1080 - 34 + "px";
+}
+const FILES = [
+  ["sites/juice-shop.env", "a web shop", ["SITE=<b>juice-shop</b>", "SITE_ADDRESS=<b>http://juice-shop:3000</b>", "SIGN_IN_PATH=<b>/rest/user/login</b>", "SIGN_IN_ACCOUNT=<b>email,user,username</b>", "SIGN_IN_OK=<b>200</b>"]],
+  ["sites/forge.env", "a code-hosting tool", ["SITE=<b>forge</b>", "SITE_ADDRESS=<b>http://forge:3000</b>", "SIGN_IN_PATH=<b>/user/login</b>", "SIGN_IN_ACCOUNT=<b>user_name</b>", "SIGN_IN_OK=<b>302,303</b>"]],
+  ["sites/yours.env", "yours", ["SITE=<s>your website</s>", "SITE_ADDRESS=<s>where it runs</s>", "SIGN_IN_PATH=<s>where people sign in</s>", "SIGN_IN_ACCOUNT=<s>the name field</s>", "SIGN_IN_OK=<s>the answer that means yes</s>"]],
+];
+
+/* ------------------------------------------------------------------ clocks (the dashboard's own ring: 48 segments) */
+const heat = (p) => (p > 0.66 ? "#FF8A5C" : p > 0.33 ? "#E4572E" : p > 0.15 ? "#A5513A" : "#6E5A52");
+const arc = (i) => { const p = (deg) => { const a = ((deg - 90) * Math.PI) / 180; return `${(92 + 82 * Math.cos(a)).toFixed(2)},${(92 + 82 * Math.sin(a)).toFixed(2)}`; }; return `M${p(i * 7.5 + 1)} A82,82 0 0 1 ${p(i * 7.5 + 6.5)}`; };
+// "of": the time the dashboard allows for this type of attack (windowMin in frontend/src/data/catalog.ts)
+// The order is the one NETRA's own rule gives (assessRisk in frontend/src/lib/rank.ts) when it is equally sure of all three: 0.63 for the flood, 0.53 for the data, 0.23 for the scan.
+const CLOCKS = [{ name: "Data leaving", left: 560, of: 600 }, { name: "Request flood", left: 76, of: 180 }, { name: "Scanning", left: 772, of: 900 }];
+$("clocks").innerHTML = CLOCKS.map((k) => `<div class="clock"><svg viewBox="0 0 184 184">${Array.from({ length: 48 }, (_, i) => `<path d="${arc(i)}" fill="none" stroke-width="8" />`).join("")}</svg><div><h3>${k.name}</h3><p></p><em>left to act</em></div></div>`).join("");
+CLOCKS.forEach((k, i) => { k.el = $("clocks").children[i]; k.seg = [...k.el.querySelectorAll("path")]; k.time = k.el.querySelector("p"); k.label = k.el.querySelector("h3"); k.sub = k.el.querySelector("em"); });
+const SLOT = { front: [1360, 566, 1, 1], right: [1736, 214, 0.5, 0.66], left: [946, 806, 0.5, 0.66] };
+const TURN = 2.25;
+const plan = [["front", "right"], ["right", "front"], ["left", "left"]];
+function clocks(c) {
+  const m = inOutCubic(prog(c, TURN, TURN + 0.85));
+  CLOCKS.forEach((k, i) => {
+    const [a, b] = plan[i].map((s) => SLOT[s]), born = outBack(prog(c, 0.15 + i * 0.13, 0.75 + i * 0.13)), v = a.map((x, n) => lerp(x, b[n], m));
+    const bow = Math.sin(Math.PI * m) * (i === 1 ? -220 : i === 0 ? 220 : 0);
+    k.el.style.transform = `translate(${v[0] + bow * 0.69}px, ${v[1] + bow * 0.72}px) scale(${v[2] * Math.max(0.001, born)})`; k.el.style.opacity = v[3] * clamp(born); k.el.style.zIndex = i === 1 ? (m > 0.5 ? 3 : 1) : i === 0 ? (m > 0.5 ? 1 : 3) : 0;
+    const big = prog(v[2], 0.55, 0.95); k.label.style.fontSize = `${lerp(58, 40, big)}px`; k.sub.style.opacity = prog(v[2], 0.9, 1);     // no text under 28 px on screen
+    const left = k.left - c, lit = Math.ceil((left / k.of) * 48 * outExpo(prog(c, 0.3 + i * 0.13, 1.4 + i * 0.13))), colr = heat(left / k.of);
+    k.seg.forEach((p, n) => p.setAttribute("stroke", n < lit ? colr : "rgba(255,255,255,0.08)"));
+    k.time.textContent = `${String(Math.floor(left / 60)).padStart(2, "0")}:${String(Math.floor(left % 60)).padStart(2, "0")}`;
+  });
+  const f = outBack(prog(c, TURN + 0.6, TURN + 1.0)); $("first").style.transform = `translate(-50%, 0) scale(${Math.max(0.001, f)})`; $("first").style.opacity = clamp(f);
+}
+
+/* ------------------------------------------------------------------ the wall of alerts */
+const ROWS = 9, PER = 12, MID = 6, r3 = rng(31);
+const wallHTML = Array.from({ length: ROWS }, () => `<div class="lane">${Array.from({ length: PER }, () => `<span class="pill">Alert</span>`).join("")}</div>`).join("");
+$("wall").innerHTML = wallHTML; $("wall8").innerHTML = wallHTML;
+const wallOf = (id) => [...$(id).children].map((el) => ({ el, pills: [...el.children] }));
+const wall = wallOf("wall"), wall8 = wallOf("wall8");
+const ignored = Array.from({ length: ROWS * PER }, (_, i) => [r3(), i]).sort((a, b) => a[0] - b[0]).slice(0, Math.round(ROWS * PER * 0.42)).map(([, i], n) => [i, n]);   // 42% of all pills
+const ignoredAt = new Map(ignored.map(([i, n]) => [i, n / ignored.length]));
+const PICK = 5;                                                                             // the pill that turns out to matter
+const laneX = (r, x) => (r === MID ? 0 : -620 + (r % 2 ? 1 : -1) * ((26 + r * 5) * x) + (r % 3) * 70);
+const centre = (row) => 960 - (row.pills[PICK].offsetLeft + row.pills[PICK].offsetWidth / 2);
+function pill(el, dim, on) {
+  el.style.opacity = lerp(1, 0.16, dim); el.style.color = on ? "#1A0906" : ""; el.style.background = on ? "#E4572E" : ""; el.style.borderColor = on ? "#E4572E" : ""; el.style.setProperty("--dot", on ? "#1A0906" : "#E4572E");
+}
+
+/* ------------------------------------------------------------------ the eye */
+const eye = (k, line) => {                                                                  // k: 0 a closed line, 1 wide open
+  const w = lerp(960 * line, 2700, k), h = lerp(0, 2900, k);
+  return `M${960 - w} 540 Q960 ${540 - h} ${960 + w} 540 Q960 ${540 + h} ${960 - w} 540 Z`;
+};
+function lids(t, at, el) {                                                                  // opens over half a second, ending at `at`
+  const line = inOutCubic(prog(t, at - 0.95, at - 0.5)), k = Math.pow(prog(t, at - 0.5, at + 0.12), 2.6), on = t >= at - 0.95 && t < at + 0.12;
+  el.style.clipPath = t < at + 0.12 ? `path("${eye(k, line)}")` : "none";
+  if (on) { const p = $("lids").firstElementChild; p.setAttribute("d", eye(k, line)); p.style.opacity = 1; }
+  return on;
+}
+
+/* ------------------------------------------------------------------ the film */
+$("t7").innerHTML = CUT.tag;
+$("heads7").innerHTML = CUT.shots.flatMap((s) => s.heads.map((h) => `<p class="head"><span>${h[2]}</span></p>`)).join("");
+{ let n = 0; for (const s of CUT.shots) s.els = s.heads.map(() => $("heads7").children[n++]); }
+let shown = -1;
+const track = (points, x) => {                                                              // [[second, value, ...], ...], eased from point to point
+  if (x <= points[0][0]) return points[0].slice(1);
+  for (let i = 1; i < points.length; i++) if (x < points[i][0]) { const k = inOutCubic(prog(x, points[i - 1][0], points[i][0])); return points[i].slice(1).map((v, n) => lerp(points[i - 1][n + 1], v, k)); }
+  return points.at(-1).slice(1);
+};
+async function demo(t) {
+  if (!film) return;
+  let x = t - T.S7, s = null; for (const shot of CUT.shots) { s = shot; if (x < shot.seconds) break; x -= shot.seconds; }
+  x = Math.min(x, s.seconds - 1 / FPS);
+  const at = s.from + x, W = 1680, H = 776, css = W / film.width, FH = film.height * css;
+  let i = film.frames.findIndex((f) => f.t > at + 1e-6); i = i < 0 ? film.frames.length - 1 : Math.max(0, i - 1);
+  if (i !== shown) { $("film").src = "/film/" + film.frames[i].file; await $("film").decode(); shown = i; }
+  const [cx, cy, z] = track(s.camera, x);
+  const tx = clamp(W / 2 - cx * css * z, W - W * z, 0), ty = clamp(H / 2 - cy * css * z, H - FH * z, 0);
+  $("film").style.transform = `translate(${tx}px, ${ty}px) scale(${z})`;
+  const spot = ([px, py]) => [px * css * z + tx, py * css * z + ty];
+  const m = film.frames[i].mouse, click = film.clicks.find((c) => at >= c.t && at < c.t + 0.7); show($("m7"), !!m);
+  if (m) { const [mx, my] = spot(m); $("m7").style.transform = `translate(${mx - 13}px, ${my - 7}px) scale(${click && at < click.t + 0.16 ? 0.86 : 1})`; }
+  const row = s.outline == null ? null : film.frames[i].row; show($("row7"), !!row && at >= s.outline);
+  if (row) {
+    const [rx, ry] = spot(row), k = outExpo(prog(at, s.outline, s.outline + 0.5)), pad = lerp(26, 5, k);
+    Object.assign($("row7").style, { transform: `translate(${rx - pad}px, ${ry - pad}px)`, width: row[2] * css * z + 2 * pad + "px", height: row[3] * css * z + 2 * pad + "px", opacity: k });
+  }
+  show($("r7"), !!click);
+  if (click) { const k = prog(at, click.t, click.t + 0.7), [mx, my] = spot(click.at); $("r7").style.transform = `translate(${mx}px, ${my}px) scale(${lerp(0.3, 2.2, outExpo(k))})`; $("r7").style.opacity = 1 - k; }
+  for (const o of CUT.shots) o.els.forEach((el, n) => { if (o === s) sentence(el, x, o.heads[n][0], o.heads[n][1]); else el.style.opacity = 0; });
+  $("t7").style.opacity = prog(t - T.S7, 0.1, 0.45);
+}
+
+/* ------------------------------------------------------------------ the frame at second t */
+const NOTES = [
+  [T.S1, "Found a breach or attack within a year. UK government survey, 30 April 2026. One block is one in a hundred."],
+  [T.S2, "Microsoft and Omdia, February 2026. Organisations with more than 750 employees."],
+  [T.SA, "A drawing of a real test, 29 December 2026: 92 attacks among 292 harmless visits. The AI also flagged 8 harmless ones."],
+  [T.S4, "A drawing. The time left is our own estimate for each type of attack."],
+  [T.S4b, "A drawing. The time is real: the middle one of 16 tries, on two websites, 29 December 2026."],
+  [T.S5, "A drawing. Tried with two websites so far, OWASP Juice Shop and Gitea. The settings shown are theirs."],
+];
+window.renderAt = async (t) => {
+  let eyeOn = false;
+
+  const in1 = t < T.S2 + 0.02; show($("S1"), in1);
+  if (in1) {
+    const x = t + 0.45; schools(x);                          // already under way in the first picture
+    $("t1").style.opacity = prog(x, 0.05, 0.4); sentence($("h1"), x, 0.2, null);
+  }
+
+  const b = t - T.S2, in2 = t >= T.S2 - 0.32 && t < T.S3 + 0.12; show($("S2"), in2);
+  if (in2) {
+    $("S2").style.clipPath = `inset(0 0 ${100 * (1 - inOutCubic(prog(t, T.S2 - 0.32, T.S2 + 0.1)))}% 0)`;
+    const PLATE2 = 2.55, PICKED = 3.55, all = inOutSine(prog(b, PLATE2 - 0.1, PLATE2 + 0.5)), pick = outBack(prog(b, PICKED, PICKED + 0.4));
+    wall.forEach((row, r) => {
+      row.el.style.transform = `translateX(${r === MID ? centre(row) : laneX(r, b)}px)`;
+      row.pills.forEach((el, i) => {
+        const n = ignoredAt.get(r * PER + i), chosen = r === MID && i === PICK, dim = Math.max(n == null ? 0 : inOutSine(prog(b, 0.75 + n * 1.0, 1.0 + n * 1.0)), chosen ? 0 : all);
+        const on = chosen && b >= PICKED; pill(el, on ? 0 : dim, on); if (chosen) { el.textContent = on ? "This one first" : "Alert"; el.style.transform = `scale(${on ? lerp(1.1, 1.36, pick) : 1})`; el.style.zIndex = 5; row.el.style.transform = `translateX(${centre(row)}px)`; }
+      });
+    });
+    rise($("p2a"), b, 0.2, PLATE2, 26); rise($("p2b"), b, PLATE2 - 0.02, null, 26);
+  }
+
+  const c = t - T.S3, in3 = t >= T.S3 - 0.95 && t < T.SA + 0.45; show($("title"), in3);
+  if (in3) {
+    if (lids(t, T.S3, $("title"))) eyeOn = true;
+    $("titlemark").style.transform = `scaleY(${Math.max(0.02, outBack(prog(c, 0.0, 0.5)))})`;
+    nameL.forEach((el, i) => { el.style.transform = `translateY(${lerp(112, 0, outExpo(prog(c, 0.08 + i * 0.06, 0.75 + i * 0.06)))}%)`; });
+    $("sub").firstElementChild.style.transform = `translateY(${lerp(120, 0, outExpo(prog(c, 0.5, 1.15)))}%)`;
+    $("titlerule").style.transform = `scaleX(${inOutCubic(prog(c, 0.4, 1.1))})`; $("titlemeta").style.opacity = prog(c, 0.8, 1.15);
+    $("title").style.transform = `translateY(${-100 * inOutCubic(prog(t, T.SA - 0.08, T.SA + 0.42))}%)`;
+  }
+
+  const inX = t >= T.SA - 0.1 && t < T.S4; show($("SA"), inX);
+  if (inX) {
+    const x = Math.max(0, t - T.SA), X = T.S4 - T.SA, [byRules, byAI] = exam(x), out = 1 - prog(x, X - 0.25, X);
+    $("ta").style.opacity = prog(x, 0.35, 0.7) * out; sentence($("ha"), x, 0.35, X);
+    $("na1").lastElementChild.innerHTML = `${byRules}<u> of 92</u>`; $("na2").lastElementChild.innerHTML = `${byAI}<u> of 92</u>`;
+    rise($("na1"), x, RULES[0] - 0.1, X, 30); rise($("na2"), x, MODEL[0] - 0.1, X, 40); rise($("ba"), x, MODEL[1] + 0.1, X, 26);
+  }
+
+  const in4 = t >= T.S4 && t < T.S6 + 0.06; show($("S4"), in4);
+  const inA = in4 && t < T.S4b + 0.02, inB = in4 && t >= T.S4b - 0.3 && t < T.S5, inC = in4 && t >= T.S5 - 0.02;
+  show($("A4"), inA); show($("B4"), inB); show($("C4"), inC);
+  if (inA) {
+    const x = t - T.S4, X = T.S4b - T.S4; clocks(x);
+    const out = 1 - prog(x, X - 0.3, X); $("clocks").style.opacity = out; $("first").style.opacity *= out;
+    $("t4a").style.opacity = prog(x, 0.05, 0.4) * out; sentence($("h4a"), x, 0.05, X); rise($("b4a"), x, TURN + 0.75, X, 26);
+  }
+  if (in4 && t >= T.S4b - 0.3) gateway(t);
+  if (inB) {
+    const x = t - T.S4b, X = T.S5 - T.S4b, click = PRESS - T.S4b;
+    $("t4b").style.opacity = prog(x, 0.15, 0.5) * (1 - prog(x, X - 0.25, X)); sentence($("h4b"), x, 0.15, X);
+    const down = x >= click && x < click + 0.15 ? 0.95 : 1, gone = prog(x, X - 0.25, X);
+    const bp = outExpo(prog(x, 0.85, 1.4)); $("press").style.opacity = bp * (1 - gone); $("press").style.transform = `translateY(${lerp(30, 0, bp)}px) scale(${down})`;
+    $("press").style.background = x >= click ? "#1B2C4D" : ""; $("press").style.color = x >= click ? "#9DBFFF" : ""; $("press").textContent = t >= FORCE ? "Blocked" : x >= click ? "On its way" : "Block";
+    const mk = inOutCubic(prog(x, 1.05, click - 0.08)); $("m4").style.opacity = prog(x, 1.0, 1.25) * (1 - prog(x, click + 0.7, click + 1.0)); $("m4").style.transform = `translate(${lerp(760, 262, mk)}px, ${lerp(760, 474, mk)}px) scale(${down})`;
+    const rp = prog(x, click, click + 0.6); $("r4").style.opacity = rp > 0 && rp < 1 ? 1 - rp : 0; $("r4").style.transform = `translate(282px, 484px) scale(${lerp(0.3, 2.4, outExpo(rp))})`;
+    const run = clamp(t - PRESS, 0, 1.8).toFixed(1); $("secs").innerHTML = `${run}<u> s</u>`; $("secs").style.color = t >= FORCE ? "" : "#ABA59F";
+    rise($("n4"), x, click - 0.1, X, 40); rise($("b4b"), x, FORCE - T.S4b + 0.55, X, 26);
+  }
+  if (inC) {
+    const x = t - T.S5, X = T.S6 - T.S5; $("t5").style.opacity = prog(x, 0.1, 0.45); sentence($("h5"), x, 0.1, null);
+    const k = t >= SWAP[1] + 0.2 ? 2 : t >= SWAP[0] + 0.2 ? 1 : 0, from = k ? SWAP[k - 1] + 0.2 : T.S5 + 0.45, y = t - from;
+    rise($("file"), x, 0.3, null, 40);
+    $("fname").textContent = FILES[k][0]; $("flines").innerHTML = FILES[k][2].map((l, i) => `<div style="opacity:${prog(y, i * 0.06, i * 0.06 + 0.22)};transform:translateX(${lerp(24, 0, outExpo(prog(y, i * 0.06, i * 0.06 + 0.4)))}px)">${l}</div>`).join("");
+    $("sitename").textContent = FILES[k][1]; $("sitename").style.opacity = prog(y, 0.05, 0.35); $("sitename").style.color = k === 2 ? "#FF8A5C" : "";
+    rise($("b5"), x, 1.0, null, 26);
+  }
+  show($("gl"), in1 || inX || (in4 && t >= T.S4b - 0.3));
+  $("gl").style.opacity = in1 ? 1 : inX ? 1 - prog(t, T.S4 - 0.25, T.S4) : prog(t, T.S4b - 0.3, T.S4b + 0.15);
+
+  const w = t - T.S6, in6 = t >= T.S6 - 0.45 && t < T.S7 + 0.45; show($("work"), in6);
+  if (in6) {
+    $("work").style.transform = `translateY(${-100 * (1 - inOutCubic(prog(t, T.S6 - 0.45, T.S6 + 0.05))) - 100 * inOutCubic(prog(t, T.S7 - 0.08, T.S7 + 0.42))}%)`;
+    $("worktag").style.opacity = prog(w, 0.1, 0.4);
+    workL.forEach((el, i) => { el.style.transform = `translateY(${lerp(112, 0, outExpo(prog(w, 0.1 + i * 0.42, 0.85 + i * 0.42)))}%)`; });
+    $("workrule").style.transform = `scaleX(${inOutCubic(prog(w, 1.45, 2.15))})`; $("workmeta").style.opacity = prog(w, 1.95, 2.35);
+  }
+
+  const in7 = t >= T.S7 - 0.1 && t < T.S8 + 0.1; show($("S7"), in7); if (in7) await demo(clamp(t, T.S7, T.S8 - 1e-4));
+
+  const z = t - T.S8, in8 = t >= T.S8 - 0.32 && t < T.S9 + 0.12; show($("S8"), in8);
+  if (in8) {
+    $("S8").style.clipPath = `inset(0 0 ${100 * (1 - inOutCubic(prog(t, T.S8 - 0.32, T.S8 + 0.1)))}% 0)`;
+    const sweep = inOutCubic(prog(z, 0.35, 1.5)), pick = outBack(prog(z, 1.25, 1.65));
+    wall8.forEach((row, r) => {
+      const x0 = r === MID ? centre(row) : laneX(r, z + 2); row.el.style.transform = `translateX(${x0}px)`;
+      row.pills.forEach((el, i) => { const mid = (el.offsetLeft + el.offsetWidth / 2 + x0) / 1920, chosen = r === MID && i === PICK, on = chosen && z >= 1.25; pill(el, on ? 0 : clamp((sweep * 1.3 - mid) * 6), on); if (chosen) { el.textContent = on ? "This one first" : "Alert"; el.style.transform = `scale(${on ? lerp(1.1, 1.36, pick) : 1})`; el.style.zIndex = 5; row.el.style.transform = `translateX(${centre(row)}px)`; } });
+    });
+    rise($("p8"), z, 0.2, null, 26);
+  }
+
+  const e = t - T.S9, in9 = t >= T.S9 - 0.95; show($("end"), in9);
+  if (in9) {
+    if (lids(t, T.S9, $("end"))) eyeOn = true;
+    $("endmark").style.transform = `scaleY(${Math.max(0.02, outBack(prog(e, 0.0, 0.5)))})`; $("endname").style.clipPath = `inset(0 ${100 * (1 - inOutCubic(prog(e, 0.15, 0.95)))}% 0 0)`;
+    $("endsub").firstElementChild.style.transform = `translateY(${lerp(120, 0, outExpo(prog(e, 0.6, 1.25)))}%)`; rise($("endurl"), e, 0.95, null, 26, "translateX(-50%)"); $("endmeta").style.opacity = prog(e, 1.35, 1.7);
+  }
+
+  show($("lids"), eyeOn);
+  const light = (t >= T.S6 - 0.2 && t < T.S7 + 0.15) || t >= T.S9 - 0.1, rust = t >= T.S3 - 0.1 && t < T.SA + 0.15;
+  const dark = (a, b) => prog(t, a, a + 0.35) * (1 - prog(t, b - 0.35, b));                 // darker corners, only while a dark scene fills the frame
+  $("vig").style.opacity = Math.max(dark(-1, T.S3 - 0.9), dark(T.SA + 0.42, T.S6 - 0.45), dark(T.S8 + 0.1, T.S9 - 0.9));
+  let note = ""; for (const [at, s] of NOTES) if (t >= at) note = s; if (light || rust || t >= T.S6 - 0.2) note = ""; $("note").textContent = note; $("note").style.opacity = 1;
+  let now = 0; STARTS.forEach((s, i) => { if (t >= s) now = i; });
+  ticks.forEach((el, i) => { const dark = light || rust; el.style.background = i === now ? (dark ? "#1A0906" : "#E4572E") : dark ? "rgba(26,9,6,0.55)" : "#ABA59F"; el.style.opacity = i === now ? 1 : i < now ? 0.55 : 0.2; });
+};
+
+await document.fonts.ready;
+await Promise.all([document.fonts.load('500 40px "Geist"'), document.fonts.load('400 40px "Geist Mono"'), document.fonts.load('40px "Michroma"')]);
+await window.renderAt(0);
+window.ready = true;
+</script>
+</body>
+</html>
