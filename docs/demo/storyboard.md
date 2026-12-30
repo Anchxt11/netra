@@ -1,6 +1,6 @@
 # The NETRA video
 
-[`netra_demo.mp4`](netra_demo.mp4): 1920 × 1080, 30 pictures a second, no sound ([why](#music)). Every scene is drawn by code in [`motion/scene.html`](motion/scene.html), so a sentence or a number can be changed and the video made again.
+[`netra_demo.mp4`](netra_demo.mp4): 1920 × 1080, 30 pictures a second, with [music](#music). Every scene is drawn by code in [`motion/scene.html`](motion/scene.html), so a sentence or a number can be changed and the video made again.
 
 **Who it is for:** the person who decides at a school, a college or a small company. They have someone for IT, and no security team.
 **What they should remember:** NETRA shows which attack comes first, and one click really stops it.
@@ -30,19 +30,17 @@
 | Of 92 attacks, the rules caught 40 and the AI 80. The AI also flagged 8 of 292 harmless visits | The web visitor model's one exam, 29 December 2026: [ML_WEB.md](../ML_WEB.md). The drawing has one block per visit, and the overlap is right too: 36 caught by both, 4 only by the rules, 44 only by the AI, 8 by neither. The rules wrongly flagged 48 harmless visits, which the video does not say. The attacks and visitors were our own scripts. |
 | 1.8 seconds from the click to a blocked attacker | Our own measurement on 29 December 2026: 8 approvals on each of two websites, median 1.8 s on both, longest 2.0 s. See [GATEWAY.md](../GATEWAY.md). |
 | The clocks: 10, 3 and 15 minutes to act | `windowMin` in [`catalog.ts`](../../frontend/src/data/catalog.ts). These are NETRA's own estimates for data leaving, a flood of requests and scanning. They are not industry figures. The order is what NETRA's ranking rule ([`rank.ts`](../../frontend/src/lib/rank.ts)) gives when it is equally sure of all three: 0.63 for the flood, 0.53 for the data, 0.23 for the scan. |
-| The two settings files | [`juice-shop.env`](../../sites/juice-shop.env) and [`forge.env`](../../sites/forge.env), as they are in this repo. The shop's file has one more line that the video leaves out: the addresses never to touch. These two are the only websites tried so far. |
+| The two settings files | [`juice-shop.env`](../../sites/juice-shop.env) and [`forge.env`](../../sites/forge.env), as they are in this repo. The shop's file has one more line that the video leaves out: the addresses never to touch. These are the two websites we tried it on. |
 | "Tested with attacks we ran ourselves. What it missed is published too." | What the web visitor model caught and what it missed: [ML_WEB.md](../ML_WEB.md), under "What it missed". |
-
-What the video does not say, because it is not true yet: that a school uses NETRA, or that NETRA acts by itself.
 
 ## Music
 
-The soundtrack is *Da Fonk* by Mochakk, ft. Joni (Nervous Records, 2022). The song isn't ours to share, so neither the song nor the version with it is in this repository.
+The soundtrack is *Da Fonk* by Mochakk, ft. Joni (Nervous Records, 2022).
 
-The song plays from 4:47.8, so that its changes meet the scene changes at 14 and 60 seconds. It rises from silence to 80% volume in the first 10 seconds, stays there, and rises to 100% in the last 10. With your own copy of the song as `song.mp3`, this makes the version with music (Git ignores `data/`):
+The song plays from 4:47.8, so that its changes meet the scene changes at 14 and 60 seconds. It rises from silence to 80% volume in the first 10 seconds, stays there, and rises to 100% in the last 10. With your own copy of the song as `song.mp3`, this lays it under the silent video from [the last step below](#making-it-again):
 
 ```bash
-ffmpeg -i docs/demo/netra_demo.mp4 -ss 287.82 -t 67 -i song.mp3 -map 0:v -map 1:a -c:v copy -c:a aac -b:a 256k -af "asetnsamples=64, volume='0.8*pow(pow(min(t/10,1),2)*(3-2*min(t/10,1)),2) + 0.2*pow(clip((t-57)/10,0,1),2)*(3-2*clip((t-57)/10,0,1))':eval=frame, alimiter=limit=0.94:attack=2:release=40:level=false:latency=true, afade=t=out:st=66.88:d=0.12" -movflags +faststart data/netra_demo_with_music.mp4
+ffmpeg -i data/netra_demo_silent.mp4 -ss 287.82 -t 67 -i song.mp3 -map 0:v -map 1:a -c:v copy -c:a aac -b:a 256k -af "asetnsamples=64, volume='0.8*pow(pow(min(t/10,1),2)*(3-2*min(t/10,1)),2) + 0.2*pow(clip((t-57)/10,0,1),2)*(3-2*clip((t-57)/10,0,1))':eval=frame, alimiter=limit=0.94:attack=2:release=40:level=false:latency=true, afade=t=out:st=66.88:d=0.12" -metadata title=NETRA -metadata comment="Music: Da Fonk by Mochakk, ft. Joni" -movflags +faststart docs/demo/netra_demo.mp4
 ```
 
 ## Making it again
@@ -53,7 +51,7 @@ You need Node, Chrome and ffmpeg. The first line fetches two packages without ad
 npm --prefix frontend install --no-save three@0.169.0 puppeteer-core@26.3.0
 npm --prefix frontend run dev                                      # the dashboard with simulated traffic; leave it running
 node docs/demo/motion/record.mjs data/film                         # films the dashboard: 642 pictures, about 360 MB (Git ignores data/)
-node docs/demo/motion/render.mjs docs/demo/netra_demo.mp4 --film data/film
+node docs/demo/motion/render.mjs data/netra_demo_silent.mp4 --film data/film   # the silent video; the music comes on top
 ```
 
 `render.mjs … --at 3,9.5` draws only those seconds as pictures, to check a change quickly.
