@@ -7,9 +7,9 @@
 
 **Added since the win:** a gateway that connects NETRA to any website and carries out two approved fixes, and an AI model that watches web visitors.
 
-[**Watch the video**](docs/demo/netra_demo.mp4) (67 seconds) · [**Try the live demo**](https://netrafrontend.vercel.app) (simulated traffic, nothing to install) · [Connect your website](docs/GATEWAY.md) · [What comes next](docs/FUTURE_PLAN.md) · [Run it yourself](docs/RUNNING.md)
+[**Watch the video**](docs/demo/netra_demo.mp4?raw=true) (67 seconds, 9 MB download) · [**Try the live demo**](https://netrafrontend.vercel.app) (simulated traffic, nothing to install) · [Connect your website](docs/GATEWAY.md) · [What comes next](docs/FUTURE_PLAN.md) · [Run it yourself](docs/RUNNING.md)
 
-[![Watch the NETRA video, 67 seconds](docs/images/video.webp)](docs/demo/netra_demo.mp4)
+[![Watch the NETRA video, 67 seconds](docs/images/video.webp)](docs/demo/netra_demo.mp4?raw=true)
 
 ![The NETRA dashboard: a ranked list of incidents, the time left on the worst one, how it escalated, and the live feed](docs/images/dashboard.webp)
 
