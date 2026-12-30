@@ -41,7 +41,7 @@
   --glass-fill:   rgba(27, 27, 30, 0.72);
   --glass-border: rgba(255, 255, 255, 0.12);
   --glass-hi:     inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  --glass-blur:   blur(18px) saturate(120%);
+  --glass-blur:   blur(18px) saturate(120%);   /* write only backdrop-filter: the build adds Safari's -webkit- line, and drops the normal one if both are there */
 
   /* type */
   --font-display: "Michroma", sans-serif;                          /* the NETRA wordmark only */

@@ -57,7 +57,6 @@
   border-radius: 16px;
   background: var(--glass-fill);
   backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
   border: 1px solid var(--glass-border);
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
   opacity: 0;
@@ -97,7 +96,6 @@
   border-radius: var(--r-glass);
   background: rgba(14, 14, 16, 0.9);
   backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
   border: 1px solid var(--glass-border);
   box-shadow: 0 40px 120px rgba(0, 0, 0, 0.7);
   animation: open 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);

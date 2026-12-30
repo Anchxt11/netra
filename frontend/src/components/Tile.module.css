@@ -32,7 +32,6 @@
   z-index: 20;
   background: var(--ember-light), var(--glass-fill);
   backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
   border-color: var(--glass-border);
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
 }

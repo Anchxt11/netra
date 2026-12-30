@@ -16,7 +16,6 @@
   --c: var(--muted);
   background: rgba(18, 12, 11, 0.86);
   backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
   border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
   box-shadow: var(--glass-hi);
   font-size: 13.5px;
