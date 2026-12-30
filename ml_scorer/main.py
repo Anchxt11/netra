@@ -167,7 +167,7 @@ def main():
     web, web_entry = load_web()
     beat = Heartbeat([{"name": "ATDE", "model_id": atde.model_id, "version": atde.version, "trained_at": None,
                        "metrics": metrics_summary(atde.bundle), "totals": scorer.totals,
-                       "waiting": "Running; no flow records received yet (docs/ML_INTEGRATION.md)."}, web_entry])
+                       "waiting": "Running; no flow records received yet (docs/ML_EVAL.md)."}, web_entry])
     consumer = Consumer({"bootstrap.servers": BOOTSTRAP, "group.id": GROUP, "auto.offset.reset": "latest",
                          "enable.auto.commit": False, "allow.auto.create.topics": True})
     producer = Producer({"bootstrap.servers": BOOTSTRAP})

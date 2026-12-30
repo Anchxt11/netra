@@ -1,5 +1,5 @@
-// The hero's second line: NETRA's novelties, one at a time. Each arrives ember-hot and cools to grey
-// as the next one comes: the brand idea (warm data going cold) in motion. DESIGN.md v2, Motion.
+// The hero's second line: what NETRA does differently, one at a time. Each arrives ember-hot and cools to grey
+// as the next one comes: the brand idea (warm data going cold) in motion (docs/DESIGN.md, "Motion").
 import { useEffect, useState } from "react";
 import { useReducedMotion } from "motion/react";
 import styles from "./CoolingWords.module.css";

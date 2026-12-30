@@ -1,6 +1,6 @@
 // THREAT SCOPE: NETRA's "iris". Every open incident is a blip: angle = its attack family,
 // distance from centre = time left (it drifts inward), size = attention, colour = heat.
-// Maths from docs/reference/dashboard.html; families from src/lib/family.ts.
+// The families and the maths are in src/lib/family.ts.
 import type { KeyboardEvent } from "react";
 import type { AttackType, Incident } from "../data/types";
 import { FAMILIES, FAMILY_CENTRE, blipAngle, blipDistance, blipSize, sectorEdges } from "../lib/family";

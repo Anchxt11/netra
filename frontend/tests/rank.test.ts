@@ -5,7 +5,7 @@ import { assessRisk, rankIncidents } from "../src/lib/rank.ts";
 import { heatState, isGoingCold } from "../src/lib/heat.ts";
 import { blipAngle, FAMILY_CENTRE, BLIP_SPREAD } from "../src/lib/family.ts";
 
-// The worked examples table in docs/DATA_CONTRACT.md, "Ranking".
+// The worked examples in docs/HOW_IT_WORKS.md, "Which incident comes first".
 const examples = [
   { name: "credential stuffing, account taken over", sev: 5, attn: 100, remaining: 1.0, risk: 0.5, tier: "ACT NOW" },
   { name: "HTTP flood, just started", sev: 4, attn: 70, remaining: 0.9, risk: 0.31, tier: "ACT SOON" },

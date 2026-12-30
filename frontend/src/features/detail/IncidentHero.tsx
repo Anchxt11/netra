@@ -1,4 +1,4 @@
-// The incident, front and centre (PAGES.md "Centre: the incident"): what it is, how long is left,
+// The incident, front and centre: what it is, how long is left,
 // how it escalated, and how bad, sure and urgent it is. The fixes wait behind the FIX button.
 import type { Incident } from "../../data/types";
 import { Chip } from "../../components/Chip";

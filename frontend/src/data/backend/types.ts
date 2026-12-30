@@ -1,5 +1,4 @@
-// What the backend actually sends: api/app on the backend branch (routes, ws.py, consumers.py).
-// Where these disagree with docs/DATA_CONTRACT.md, these win (the backend files win).
+// What the backend sends (api/app: the routes, ws.py and consumers.py). Spec: contracts/LIVE_API.md.
 
 /** One event after the processor: the raw event plus its features, score and rule hits. */
 export interface EnrichedEvent {

@@ -128,7 +128,7 @@ def main():
     if not FLOWS_FILE.exists():
         raise FileNotFoundError(
             f"{FLOWS_FILE} not found.  "
-            "Put data/replay/flows_test.jsonl in place (from Aliya, ML team)."
+            "It is part of the repository: data/replay/flows_test.jsonl."
         )
 
     rows = load_rows(FLOWS_FILE)

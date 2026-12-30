@@ -1,7 +1,6 @@
 /*
-  Shared helpers every surface uses. Since v2 (2026-10-07) the landing page and
-  the dashboard share one palette (tokens.css), so the old [data-surface="console"]
-  overrides are gone; the attribute stays as a hook for small layout differences.
+  Shared helpers every surface uses. The landing page and the dashboard share one palette
+  (tokens.css); the data-surface attribute is a hook for small layout differences.
 */
 :root {
   --on-rust:    #1A0906;                    /* dark text on solid rust */

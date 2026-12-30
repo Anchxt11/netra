@@ -1,4 +1,4 @@
-// The four tiles under the incident (PAGES.md "Centre bottom"): closed they show one line or one
+// The four tiles under the incident: closed they show one line or one
 // small drawing; hover, focus or click opens them upward over the incident.
 import { lazy, Suspense } from "react";
 import type { Incident } from "../../data/types";

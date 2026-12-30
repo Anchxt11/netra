@@ -1,10 +1,10 @@
-// Everything the mock engine knows about the 7 attack scenarios and 2 benign anomalies.
-// Sources: docs/DATA_CONTRACT.md and docs/backend/cyber_attack_detection_rules.pdf.
-// ATT&CK IDs, severities, windows, D3FEND names and mitigations are PROVISIONAL (security lead to confirm).
+// Every type of attack: its name, MITRE ATT&CK technique, severity, time to act, sentences and fixes; and the
+// two busy moments that are not attacks. The table: docs/HOW_IT_WORKS.md, "Types of attack".
+// Severities and times to act are NETRA's own estimates.
 import type { AttackType, Severity } from "./types";
 import type { Rng } from "./rng";
 
-// Values from the rules document and the generator.
+// The simulated network: its servers, its people and the paths scanners look for.
 export const HOSTS = ["web-01", "web-02", "auth-01", "db-01"] as const;
 export const USERS = ["maria.silva", "j.okafor", "a.nakamura", "r.mehta", "l.moreau", "t.berg", "s.haddad"] as const;
 export const SENSITIVE_PATHS = ["/.env", "/.git/config", "/wp-admin/", "/phpmyadmin/", "/server-status", "/actuator/env", "/backup.zip"];
@@ -54,10 +54,10 @@ export interface Ctx {
 
 interface RuleDef {
   sentence: (c: Ctx) => string;
-  points?: number; // default 20 until the backend publishes the full table (confirm)
+  points?: number; // 20 unless given
 }
 
-// Signal sentence templates, exactly as in DATA_CONTRACT.md.
+// What each signal says on screen.
 export const RULES: Record<string, RuleDef> = {
   "BF-1": { sentence: (c) => `${c.failures} failed logins for ${c.user} in 5 minutes` },
   "BF-2": { sentence: (c) => `${c.failures + 9} failed logins from ${c.ip} in 5 minutes` },
@@ -205,7 +205,7 @@ export const SCENARIOS: Record<AttackType, ScenarioDef> = {
     ],
   },
   // Live backend only (rule ssrf_metadata_probe): the simulated feed never plays it.
-  // MITRE: Cloud Instance Metadata API (T1552.005); mitigations from its ATT&CK page (security lead to double-check).
+  // MITRE: Cloud Instance Metadata API (T1552.005); mitigations from its ATT&CK page.
   ssrf: {
     name: "Server-side request forgery",
     mitre: { id: "T1552.005", name: "Cloud Instance Metadata API", tactic: "Credential Access" },

@@ -1,4 +1,4 @@
-# The Azure VM deployment (docs/FINAL_PLAN.md section 5, docs/DEPLOY.md). Used on top of the main file:
+# NETRA on a public server, for example an Azure VM (docs/DEPLOY.md). Used on top of the main file:
 #   docker compose -f docker-compose.yaml -f docker-compose.azure.yaml --profile lab up -d --build
 # (or `make azure-up`). It adds Caddy as the one public address: only 80 and 443 are published on all
 # interfaces. Everything else stays on 127.0.0.1, as in the main file, and is reached through Caddy (the
@@ -12,7 +12,7 @@ services:
       context: ./frontend
       dockerfile: ../deploy/web.Dockerfile
       args:
-        NETRA_HOST: ${NETRA_HOST:?set NETRA_HOST in .env, e.g. 20-244-8-57.sslip.io}
+        NETRA_HOST: ${NETRA_HOST:?set NETRA_HOST in .env, e.g. 203-0-113-10.sslip.io}
     environment:
       NETRA_HOST: ${NETRA_HOST}
     depends_on:

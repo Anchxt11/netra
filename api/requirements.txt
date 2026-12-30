@@ -8,7 +8,7 @@ clickhouse-connect[async]==1.14.0
 pydantic-settings==2.16.4
 httpx==0.28.1
 # CRIE (model 2, ml/crie/engine.py): the versions its crie_model.joblib loads with on Python 3.12
-# (the ML team's root requirements.txt). pyarrow and dill are needed to unpickle it.
+# (the same as in the root requirements.txt). pyarrow and dill are needed to unpickle it.
 joblib==1.6.0
 numpy==2.5.3
 pandas==3.0.6

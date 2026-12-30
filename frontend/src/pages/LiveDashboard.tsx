@@ -1,6 +1,5 @@
 // /live: on top the live KPIs; left = what needs action, centre = the incident (how long, how it
 // escalated, how bad) with the details a hover away, right = the traffic itself.
-// Layout: docs/PAGES.md, design board "Dashboard B".
 import { useEffect, useRef, type MouseEvent } from "react";
 import { Queue } from "../features/queue/Queue";
 import { IncidentFocusEmpty } from "../features/detail/IncidentFocusEmpty";

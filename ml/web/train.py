@@ -14,24 +14,6 @@ The rules, fixed before the exam was recorded:
   6. Each unusual kind of harmless visitor is also left out of the training once, to see what the model makes of
      visitors it never learned from.
 A visit or an attack run counts as flagged if it goes over the line even once.
-
-What happened before the exam:
-  27 December 2026  The first test recording was void: the shop ran out of memory and died before it ended. Its
-                    ordinary visits, and only those, showed two mistakes. The recorder saved requests twice, and response
-                    times made everyone look strange while an attack slowed the shop. Both were fixed.
-  29 December 2026  The first real test, on what is now part 2, trained on part 1 alone. It caught all 32 runs of the
-                    attacks built to slip past the rules, but flagged 23 of 232 ordinary visits where 1 in 100 was the
-                    aim, and all 81 harmless visitors of a kind it had never seen. Nearly all of the 23 came while a
-                    flood made the shop answer everybody with errors, which counted as the visitor's own. Server errors
-                    no longer count, that recording became practice, and the exam got a new one.
-  29 December 2026  The exam, taken: 76 of 84 attack runs caught, 7 of 315 harmless visits flagged. The model's own
-                    reasons showed that it had been too easy. No harmless visitor ever opened an account, wrote a review,
-                    tried a discount code or ordered, so the attacks that do gave themselves away by where they went. And
-                    a real Chrome, which asks for much that our scripted browsers never asked for, was flagged at once.
-                    So the harmless visitors now do all of that and ask for what a real Chrome asks for, and everything
-                    was recorded again. The way the model works is the same, but for one mistake: pictures in two newer
-                    formats weren't counted as pictures. Two attack types are new since then: abuse_carding and
-                    abuse_scraping.
 """
 import argparse
 import json

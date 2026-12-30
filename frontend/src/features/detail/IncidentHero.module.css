@@ -14,7 +14,7 @@
     var(--panel);
 }
 
-/* The v1 pixel field, reduced to a whisper: ember dots fading from the top-right corner. */
+/* Ember dots, fading from the top-right corner. */
 .dots {
   position: absolute;
   inset: 0;

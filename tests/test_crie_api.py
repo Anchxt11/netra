@@ -1,4 +1,4 @@
-"""POST /crie/recommend and CRIE in GET /models (build plan R2). Uses the real CRIE engine; needs the
+"""POST /crie/recommend and CRIE in GET /models. Uses the real CRIE engine; needs the
 API's and CRIE's pinned packages (api/requirements.txt); skipped otherwise."""
 import sys
 from pathlib import Path

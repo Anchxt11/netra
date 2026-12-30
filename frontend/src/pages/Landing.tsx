@@ -1,4 +1,4 @@
-// Landing (/), v2: a calm product page (DESIGN.md v2, PAGES.md section 4).
+// Landing (/): a calm product page (docs/DESIGN.md).
 // Hero with the cooling-words line and the dotted globe; then the ONE particle moment: on scroll the
 // globe's dots break apart and re-form as the NETRA eye. Then how it works (hover-alive cards),
 // why NETRA and enterprise, each easing in quietly as it scrolls into view; then the live dashboard,

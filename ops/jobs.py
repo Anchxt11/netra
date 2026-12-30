@@ -1,4 +1,4 @@
-"""The five scheduled jobs. Each returns an Outcome (ops/core.py) or raises Skip or an error."""
+"""The six scheduled jobs. Each returns an Outcome (ops/core.py) or raises Skip or an error."""
 import base64
 import json
 import os
@@ -128,7 +128,7 @@ def health_watch(store) -> Outcome:
 # ------------------------------------------------------------------ SLA check (every 30 s)
 
 def _freshness(tries: int = 3, wait: float = 2) -> dict:
-    """GET /freshness, retried: right after start-up the API (or its ClickHouse) answers 503 for a few seconds (B2)."""
+    """GET /freshness, retried: right after start-up the API (or its ClickHouse) answers 503 for a few seconds."""
     for i in range(tries):
         try:
             return get_json(f"{API_URL}/freshness")

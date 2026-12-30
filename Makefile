@@ -132,7 +132,7 @@ attack: ## Run an attack scenario: make attack SCENARIO=brute_force (or evasion_
 auto-on: ## Background attacks ON (attacker2, 172.30.0.11, one every 1 to 3 min; AUTO_MIN_S, AUTO_MAX_S, AUTO_EXCLUDE)
 	$(STACK) up -d --no-deps attacker2
 
-auto-off: ## Background attacks OFF, e.g. before a judge runs their own attack
+auto-off: ## Background attacks OFF, e.g. before you run one by hand
 	$(STACK) stop -t 1 attacker2
 
 attack-full: ## Run all core attack scenarios in sequence

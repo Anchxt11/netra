@@ -1,7 +1,7 @@
 // The landing globe: rust pixel land, a faint graticule, a halo, and dashed arcs carrying events
 // to "YOUR NETWORK". On scroll, the land pixels break apart and re-form as another drawing
 // (`targets`, e.g. the dashboard's outline) as `morph` goes from 0 to 1.
-// Drawn on canvas with d3-geo. Geometry from docs/reference/landing-step1.html (a 760px stage).
+// Drawn on canvas with d3-geo. All measures are for a stage of 760px.
 import { useEffect, useRef } from "react";
 import type { MotionValue } from "motion/react";
 import { geoDistance, geoGraticule10, geoOrthographic, geoPath } from "d3-geo";

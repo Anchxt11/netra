@@ -1,4 +1,4 @@
-"""CRIE (model 2) in the API (build plan R2): loaded once, in the background at start-up.
+"""CRIE, the fix recommender, in the API: loaded once, in the background at start-up.
 
 The engine takes about 13 s to load, so the API starts at once and the endpoint answers 503 until it
 is ready. If it fails to load, the API keeps running: the endpoint answers 503 with the reason and

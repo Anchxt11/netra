@@ -1,4 +1,4 @@
-"""ATDE parity (build plan B1): ml/atde/predict.py reproduces ml/model1/samples.jsonl exactly.
+"""ATDE parity: ml/atde/predict.py reproduces ml/model1/samples.jsonl exactly.
 
 Needs the ML libraries at the bundle's versions (root requirements.txt); skipped otherwise.
 """
@@ -94,11 +94,11 @@ def test_alert_cutoff_gives_about_1_percent_false_alarms_on_benign_validation_ro
 
 
 def test_reference_scores_match_the_validation_split_when_available(atde):
-    """With data/interim/pool_split.parquet (on the ML laptop), the stored reference is exactly the saved
+    """With data/interim/pool_split.parquet (the training split, not in the repo), the stored reference is exactly the saved
     models' scores on the benign validation rows, with features built over each stream's full history."""
     path = ROOT / "data/interim/pool_split.parquet"
     if not path.exists():
-        pytest.skip("data/interim/pool_split.parquet is not in the repo (ML laptop)")
+        pytest.skip("data/interim/pool_split.parquet is not in the repo")
     d = pd.read_parquet(path)
     for stream in STREAMS:
         g = d[d.stream_name == stream].reset_index(drop=True)

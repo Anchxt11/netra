@@ -1,9 +1,9 @@
-"""The backend team's own simulator and rule engine, run together without Docker or Kafka.
+"""NETRA's own simulator and rule engine, run together without Docker or Kafka.
 
 Prints one JSON line per enriched event and per alert, exactly as the processor would publish them,
-for scripts/live-backend/server.mjs. Frontend testing only: the demo runs the real stack.
+for scripts/live-backend/server.mjs. For testing the dashboard only.
 
-    python pipeline.py <backend checkout> [simulator options, e.g. --rate 12 --warmup 15]
+    python pipeline.py <repository root> [simulator options, e.g. --rate 12 --warmup 15]
 """
 import json
 import subprocess

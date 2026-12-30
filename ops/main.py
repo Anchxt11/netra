@@ -1,8 +1,8 @@
-"""NETRA ops: runs the scheduled jobs, records every run, raises ops alerts (build plan A3).
+"""NETRA ops: runs the scheduled jobs, records every run, raises ops alerts.
 
     python -m ops.main
 
-Plain Python on purpose: five fixed jobs need a clock and a thread pool, not a scheduler framework.
+Plain Python on purpose: six fixed jobs need a clock and a thread pool, not a scheduler framework.
 """
 import logging
 import os

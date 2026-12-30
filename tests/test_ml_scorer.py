@@ -1,4 +1,4 @@
-"""ml-scorer (build plan B2) on recorded rows: model 1's own held-out flow lines (samples.jsonl) and an
+"""ml-scorer on recorded rows: model 1's own held-out flow lines (samples.jsonl) and an
 HTTP event as events.enriched carries it. Needs the ML libraries at the bundle's versions; skipped otherwise."""
 import json
 from pathlib import Path

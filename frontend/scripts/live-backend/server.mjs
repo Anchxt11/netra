@@ -1,8 +1,8 @@
-// A stand-in for the backend API (api/app on the backend branch), for testing the dashboard
-// without Docker. Same login, same REST routes, same WebSocket messages. The events and alerts
-// are real: the backend team's simulator and rule engine run in pipeline.py.
+// A stand-in for the backend API (api/app), for testing the dashboard without Docker.
+// Same login, same REST routes, same WebSocket messages. The events and alerts come from the
+// real simulator and the real rules, which run in pipeline.py.
 //
-//   npm run live-backend -- --backend <backend checkout> [simulator options]
+//   npm run live-backend [-- simulator options, or --backend <another copy of this repository>]
 //   then: npm run dev:live   (the dashboard on the real-backend code path)
 //
 // Live KPIs too (the `kpi` and `kpi_alert` messages, GET /kpi, GET /kpi/alerts, GET and PUT /config).
@@ -81,7 +81,7 @@ const py = spawn(process.env.PYTHON ?? "python", [resolve(here, "pipeline.py"), 
   stdio: ["ignore", "pipe", "inherit"],
 });
 py.on("exit", (code) => {
-  console.error(`pipeline stopped (${code}). Is --backend a checkout of the backend branch?`);
+  console.error(`pipeline stopped (${code}). Is --backend a copy of this repository?`);
   process.exit(1);
 });
 createInterface({ input: py.stdout }).on("line", (line) => {

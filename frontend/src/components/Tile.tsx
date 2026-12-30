@@ -1,5 +1,5 @@
 // A compact tile that opens upward on hover, keyboard focus or click, and closes with Esc.
-// Closed it shows one line or one small drawing; open, the full content. DESIGN.md v2, "Alive on contact".
+// Closed it shows one line or one small drawing; open, the full content. docs/DESIGN.md: "Alive on contact".
 import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
 import styles from "./Tile.module.css";
 

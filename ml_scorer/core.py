@@ -1,8 +1,8 @@
-"""ml-scorer core (build plan B2): one micro-batch of rows -> model alerts and ml_scores rows.
+"""ml-scorer core: one micro-batch of rows -> model alerts and ml_scores rows.
 
 No Redpanda, ClickHouse or Postgres here (see main.py), so tests/test_ml_scorer.py runs it on
 recorded rows. Only rows model 1 was trained on are scored: flow records with `stream_name`
-aws_vpc_flow_log or cisco_asa and a `message_sanitized` line (docs/ML_INTEGRATION.md). Any other
+aws_vpc_flow_log or cisco_asa and a `message_sanitized` line (docs/ML_EVAL.md). Any other
 row, such as an HTTP event from events.enriched, is counted as not scorable and never given a
 made-up score. The processor's DummyScorer `risk_score` is never read.
 """

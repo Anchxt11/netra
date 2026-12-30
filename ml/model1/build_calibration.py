@@ -8,7 +8,7 @@ scores that are <= this row's score. 0.97 means "more unusual than 97% of past t
 that log". That is not "normal traffic": the held-out test rows are all blocked connections labelled
 suspicious or malicious, none benign (docs/ML_EVAL.md). The alert cutoff is the 99th percentile of the reference scores.
 
-Reads data/interim/pool_split.parquet (on the ML laptop, not in the repo). Features are built over
+Reads data/interim/pool_split.parquet (the training split, not in the repo). Features are built over
 each stream's full history in time order, as in make_artifacts.py, so the rolling counts match.
 Only split == "val" rows not labelled malicious are used; the test split is never read for this.
 Writes ml/model1/calibration.json (the sorted reference scores) and adds a `calibration` block

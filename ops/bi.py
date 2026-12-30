@@ -1,4 +1,4 @@
-"""Power BI's one source (build plan A5, docs/POWER_BI.md): Postgres views and a read-only user.
+"""Power BI's one source (docs/POWER_BI.md): Postgres views and a read-only user.
 
 Power BI reads only Postgres, with its built-in connector. Traffic and freshness live in
 ClickHouse, so the `bi_rollup` job copies a per-minute rollup into `bi_traffic_minute` once a minute.
@@ -38,7 +38,7 @@ SELECT id, alert_id, rule_id, model,
 FROM public.incidents;
 
 -- Decisions are logged in the incident's notes, one line each: "<time> <user> APPROVED|REJECTED <action>",
--- optionally followed by " (recommended by <crie version>)" since R3.
+-- optionally followed by " (recommended by <crie version>)".
 CREATE OR REPLACE VIEW bi.bi_decisions AS
 SELECT i.id AS incident_id, i.rule_id,
        m[1]::timestamptz AS decided_at, m[2] AS decided_by, lower(m[3]) AS decision, m[4] AS action_id

@@ -1,4 +1,4 @@
-/* Big numbers: Geist, light, tight. The colon and point use the same face (one family since v2). */
+/* Big numbers: Geist, light, tight. */
 .num {
   font-family: var(--font-num);
   font-weight: 300;

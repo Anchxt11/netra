@@ -1,6 +1,5 @@
-// The simulated backend. Emits the same envelope messages as the real WebSocket, on timers,
-// from a fixed seed. Background behaviour only; the scripted demo scenarios come later.
-// Spec: docs/DATA_CONTRACT.md, "Mock engine".
+// The simulated feed: the same messages as the real WebSocket, on timers, from a fixed seed.
+// The scripted scenarios are in scenarios/demo.ts. docs/HOW_IT_WORKS.md, "The simulated feed".
 import type { AttackType, BenignAnomaly, BenignKind, FeedEvent, Incident, KpiAlert, KpiPoint, PipelineHealth, Signal, SignalLevel } from "./types";
 import type { ConnectionStatus, DataSource, Decision, ServerMessage } from "./source";
 import { createRng } from "./rng";

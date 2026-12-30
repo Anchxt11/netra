@@ -1,5 +1,5 @@
-// The three scripted demo scenarios (?demo=1). Exact sentences and timings from
-// docs/DATA_CONTRACT.md, "Scripted demo scenarios". Times are ms after the key press.
+// The three scripted scenarios (?demo=1): docs/HOW_IT_WORKS.md, "The simulated feed".
+// Times are ms after the key press.
 import type { Fix } from "../types";
 
 export type ScenarioName = "credential_stuffing" | "flash_crowd" | "feed_failure";

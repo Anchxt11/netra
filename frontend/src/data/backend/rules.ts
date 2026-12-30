@@ -1,5 +1,5 @@
 // The backend's rules (rules/sigma/*.yaml), and how each one shows on the dashboard.
-// Attack types, points and sentences are ours (docs/BACKEND_INTEGRATION.md, "Proposed rule mapping").
+// Attack types, points and sentences are the dashboard's own (docs/HOW_IT_WORKS.md, "From alerts to incidents").
 // Thresholds in the sentences are the rules' own. Severity comes from the backend's alert.
 import type { AttackType, Severity } from "../types";
 export { isAiCode } from "../../lib/ai.ts";

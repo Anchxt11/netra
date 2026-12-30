@@ -19,7 +19,7 @@ OK, WARN, CRIT, NO_DATA = "ok", "warn", "crit", "no_data"
 BREACH = (WARN, CRIT)
 IN_A_ROW = 2  # breaches to open, readings to change level, normal readings to clear
 
-# Starting lines, seeded into `config` once. Placeholders until the A4 load test gives real numbers.
+# Starting lines, seeded into `config` once. Set by hand; an admin can change them (PUT /config).
 DEFAULT_THRESHOLDS: dict[str, tuple[float, float]] = {
     "events_per_sec": (50, 100),
     "login_failure_rate": (0.2, 0.4),

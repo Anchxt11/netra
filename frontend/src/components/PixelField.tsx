@@ -10,7 +10,7 @@ interface Blob {
   period: number; // seconds for one drift loop (22 to 30 s; keep in step with the glow in PixelField.module.css)
 }
 
-// Positions and colours from docs/reference/dashboard.html.
+// Where the glowing fields sit (shares of the screen), how big they are (px) and their colours.
 const BLOBS: Blob[] = [
   { x: 0.16, y: 0.92, r: 560, color: [255, 74, 38], strength: 1, period: 26 },
   { x: 0.88, y: 0.13, r: 520, color: [168, 46, 92], strength: 0.85, period: 30 },

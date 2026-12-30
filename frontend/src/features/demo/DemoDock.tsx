@@ -1,6 +1,6 @@
 // Demo mode (?demo=1): scripted scenarios for presenting. Keys Shift+A, Shift+B, Shift+F, Shift+R.
 // A small "DEMO" tab in the corner opens into the buttons on hover or keyboard focus, so it never
-// covers the dashboard while presenting. Spec: docs/PAGES.md "Demo mode".
+// covers the dashboard while presenting. docs/HOW_IT_WORKS.md, "The simulated feed".
 import { useEffect, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { ScenarioName } from "../../data/scenarios/demo";

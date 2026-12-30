@@ -1,4 +1,4 @@
-// LIVE FEED: the traffic itself, normal events included (PAGES.md "Right: Live feed").
+// LIVE FEED: the traffic itself, normal events included.
 // Every event counts in the chart; the list shows a sample, flagged ones first. Pauses on hover.
 import { useMemo, useState } from "react";
 import { formatClock } from "../../lib/time";

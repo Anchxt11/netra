@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS config (
     updated_by TEXT
 );
 
--- Placeholder SLA: overwrite with the number measured by the load test.
+-- The target: 95% of events on screen within 5 seconds (measured: docs/SLA.md).
 INSERT INTO config (key, value) VALUES
     ('freshness_sla_p95_seconds', '5'),
     ('freshness_window_minutes',  '5')

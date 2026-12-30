@@ -1,10 +1,10 @@
-// CRIE (model 2) on the live backend: POST /crie/recommend (contracts/LIVE_API.md 4.7).
+// CRIE, the fix recommender, on the live backend: POST /crie/recommend (contracts/LIVE_API.md 4.7).
 // CRIE ONLY RECOMMENDS: its answer becomes fix cards for an analyst, and nothing happens without an approval.
 // When CRIE can't answer (loading, failed, offline, its fallback), the incident keeps MITRE's
 // mitigations from our own table: nothing is invented.
 import type { Fix, Incident } from "../types";
 
-/** The R0 input shape (contracts/LIVE_API.md 4.7). */
+/** One incident, as CRIE takes it (contracts/LIVE_API.md 4.7). */
 export interface CrieRequest {
   incident_id: string;
   attack_type: string;

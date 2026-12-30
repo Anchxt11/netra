@@ -1,5 +1,5 @@
 /*
-  NETRA design tokens (v2, 2026-10-07). One dark theme for the whole site.
+  NETRA design tokens. One dark theme for the whole site.
   The idea: data is warm when it arrives and cools as it ages. Rust is the one
   warm colour (act, select, brand); time left cools from ember to ash; everything
   else is graphite and grey. Spec: docs/DESIGN.md.

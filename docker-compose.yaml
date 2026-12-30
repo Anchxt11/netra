@@ -67,7 +67,7 @@ services:
       retries: 3
     restart: unless-stopped
 
-  # ─── Team A: Traffic generator (requires --profile sim) ──────────────────────
+  # ─── Traffic simulator (requires --profile sim) ──────────────────────────────
   generator:
     profiles: ["sim"]
     build: ./simulator
@@ -92,7 +92,7 @@ services:
       retries: 3
     restart: unless-stopped
 
-  # ─── Team B: Event processor + YAML rule engine ─────────────────────────────
+  # ─── Event processor + YAML rule engine ─────────────────────────────────────
   processor:
     build:
       context: .
@@ -116,7 +116,7 @@ services:
       retries: 3
     restart: unless-stopped
 
-  # ─── Team C: ClickHouse, Postgres, FastAPI ──────────────────────────────────
+  # ─── ClickHouse, Postgres, FastAPI ──────────────────────────────────────────
   clickhouse:
     image: clickhouse/clickhouse-server:24.8
     container_name: clickhouse
@@ -196,7 +196,7 @@ services:
       start_period: 20s
     restart: unless-stopped
 
-  # ─── ML scorer: model 1 (ATDE) on the live stream (build plan B2) ────────────
+  # ─── ML scorer: the network model (ATDE) on the live stream ──────────────────
   ml-scorer:
     build:
       context: .
@@ -207,7 +207,7 @@ services:
       postgres: { condition: service_healthy }
     environment:
       KAFKA_BOOTSTRAP: redpanda:9092
-      INPUT_TOPICS: events.enriched,flows.raw   # model 1 scores only flow records (docs/ML_INTEGRATION.md)
+      INPUT_TOPICS: events.enriched,flows.raw   # model 1 scores only flow records (docs/ML_EVAL.md)
       ALERT_TOPIC: alerts
       CLICKHOUSE_URL: http://clickhouse:8123
       CLICKHOUSE_USER: ${CLICKHOUSE_USER:-netra}
@@ -221,7 +221,7 @@ services:
       start_period: 60s
     restart: unless-stopped
 
-  # ─── Ops: scheduled jobs, job log, failure alerts (build plan A3) ────────────
+  # ─── Ops: scheduled jobs, job log, failure alerts ────────────────────────────
   ops:
     build:
       context: .
@@ -313,7 +313,7 @@ services:
     build: ./lab/attacker
     profiles: ["lab"]
     depends_on: [gateway]
-    # Idle by default: the judge's `make attack SCENARIO=...` runs here, from an address the
+    # Idle by default: `make attack SCENARIO=...` runs here, from an address the
     # background attacks (attacker2) never use, so it opens its own incident.
     command: ${ATTACKER_COMMAND:-sleep infinity}
     networks:

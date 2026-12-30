@@ -26,7 +26,7 @@ function modelRow(m: ModelStatus | undefined, label: string): Row {
   return { key, label, value: `${version} ready`, tone: "ok" };
 }
 
-// The ops service's jobs, in the order they matter on the day (contracts/LIVE_API.md 4.5).
+// The ops service's jobs, the most important first (contracts/LIVE_API.md 4.5).
 const JOBS: [string, string][] = [
   ["health_watch", "Health watch"],
   ["sla_check", "SLA check"],

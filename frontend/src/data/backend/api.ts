@@ -1,4 +1,4 @@
-// REST calls to the backend API (api/app/routes on the backend branch). Spec: contracts/API_SPEC.md there.
+// REST calls to the backend API (api/app/routes). Spec: contracts/LIVE_API.md.
 import type { CrieAnswer, CrieRequest } from "./crie";
 import type { AlertRow, EnrichedEvent, FreshnessReport, GatewayFixWire, GatewayWire, JobWire, KpiAlertWire, ModelWire, OpsAlertWire, KpiReport, LoginResponse, ServerHealth } from "./types";
 

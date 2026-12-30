@@ -1,4 +1,4 @@
-"""POST /crie/recommend (build plan R2, contracts/LIVE_API.md 4.7): CRIE's top 3 fixes for one incident.
+"""POST /crie/recommend (contracts/LIVE_API.md 4.7): CRIE's top 3 fixes for one incident.
 CRIE only recommends: this endpoint returns a list for an analyst and carries nothing out
 (two of the fixes can be, once approved: routes/gateway.py)."""
 import asyncio
@@ -22,7 +22,7 @@ class Context(BaseModel):
 
 
 class Incident(BaseModel):
-    """The R0 input shape (contracts/LIVE_API.md 4.7)."""
+    """One incident (contracts/LIVE_API.md 4.7)."""
     incident_id: str
     attack_type: str
     mitre_technique: str | None = None

@@ -1,5 +1,5 @@
 // The ONE ranking rule. Components never sort incidents any other way.
-// risk = how bad × how sure × how soon. Spec: docs/DATA_CONTRACT.md, "Ranking".
+// risk = how bad × how sure × how soon. docs/HOW_IT_WORKS.md, "Which incident comes first".
 import { remainingShare } from "./heat.ts";
 
 export type Tier = "ACT NOW" | "ACT SOON" | "WATCH";

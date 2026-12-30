@@ -6,10 +6,10 @@ import logging
 import os
 import sys
 
-# Background pace and mix, so a demo attack from the other attacker always stands out (docs/FINAL_PLAN.md, demo plan 1):
+# Background pace and mix, so an attack you start from the other attacker always stands out:
 #   AUTO_MIN_S / AUTO_MAX_S   seconds between attacks (default 60 to 180: a server under pressure, not a storm)
 #   AUTO_EXCLUDE              scenarios left out (default: the two NETRA groups across addresses, so they
-#                             would swallow a demo attack: credential_stuffing joins one campaign, http_flood
+#                             would swallow yours: credential_stuffing joins one campaign, http_flood
 #                             is one attack on the whole site)
 MIN_S = int(os.getenv("AUTO_MIN_S", "60"))
 MAX_S = max(MIN_S, int(os.getenv("AUTO_MAX_S", "180")))

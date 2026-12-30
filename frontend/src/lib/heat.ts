@@ -1,4 +1,4 @@
-// Heat = how much of an incident's time window is left. Rules from docs/DATA_CONTRACT.md, "Heat".
+// Heat = how much of an incident's time window is left. docs/HOW_IT_WORKS.md, "Types of attack".
 import type { HeatState } from "../data/types.ts";
 
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));

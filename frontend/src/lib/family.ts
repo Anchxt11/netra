@@ -1,4 +1,4 @@
-// Attack families = the five sectors of the THREAT SCOPE. Spec: docs/DATA_CONTRACT.md, "Attack families".
+// Attack families = the sectors of the radar. docs/HOW_IT_WORKS.md, "Types of attack".
 import type { AttackType } from "../data/types.ts";
 
 // UNKNOWN: what the AI engine found unusual but could not name. Its own sector, so the scope never

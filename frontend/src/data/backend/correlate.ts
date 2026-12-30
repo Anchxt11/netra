@@ -165,7 +165,7 @@ export class Correlator {
     return this.byId.get(incidentId)?.rows ?? this.decided.get(incidentId) ?? [];
   }
 
-  /** CRIE's input for one open incident (the R0 shape): its attack, rules, model 1's view and who is involved. */
+  /** CRIE's input for one open incident (contracts/LIVE_API.md 4.7): its attack, rules, the AI's view and who is involved. */
   crieInput(incidentId: string): CrieRequest | undefined {
     const d = this.byId.get(incidentId);
     if (!d) return undefined;

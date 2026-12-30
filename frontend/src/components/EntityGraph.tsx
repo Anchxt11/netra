@@ -1,4 +1,4 @@
-// WHO IS INVOLVED: addresses, users and hosts in one incident. Styling: docs/DESIGN.md "Cytoscape graph".
+// WHO IS INVOLVED: addresses, users and hosts in one incident.
 // Positions are computed (not simulated), so the picture is stable and never jumps while data updates.
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import CytoscapeComponent from "react-cytoscapejs";

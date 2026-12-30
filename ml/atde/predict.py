@@ -1,4 +1,4 @@
-"""ATDE (model 1) for the live pipeline: load the bundle once, score rows (build plan B1).
+"""ATDE, the network model, for the live pipeline: load the bundle once, score rows.
 
     from ml.atde.predict import ATDE
     atde = ATDE()                      # ml/model1/ by default

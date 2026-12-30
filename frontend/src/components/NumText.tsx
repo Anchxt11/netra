@@ -13,7 +13,7 @@ interface Props {
 
 /**
  * Every big number goes through here, so the numeral font can be swapped in one place
- * (--font-num). ":" and "." are always set in IBM Plex Mono, so they stay legible
+ * (--font-num). ":" and "." have a class of their own, so they can stay legible
  * even if a display face is used for the digits.
  */
 export function NumText({ value, size = "m", color, className }: Props) {

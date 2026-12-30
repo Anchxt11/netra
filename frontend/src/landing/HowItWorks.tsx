@@ -1,5 +1,5 @@
 // How it works: five still drawings that come alive on hover or keyboard focus (Stripe style).
-// Replaces v1's pinned scroll story. DESIGN.md v2, "Alive on contact".
+// docs/DESIGN.md: "Alive on contact".
 import styles from "./HowItWorks.module.css";
 
 const DOTS: [number, number][] = [

@@ -1,18 +1,16 @@
-"""CRIE (model 2) behind the R0 contract (contracts/LIVE_API.md 4.7).
+"""CRIE, the fix recommender, behind the API (contracts/LIVE_API.md 4.7).
 
     from ml.crie.engine import recommend
     recommend(incident) -> {"version", "fixes": [...3]} or {"version", "fallback": {...}}
 
-A thin wrapper: it imports the ML team's own engine (ml/model2/crie_deployment/crie_engine.py,
-which loads crie_model.joblib once) and changes nothing in it. It only translates our incident
-into the engine's call and the engine's answer into R0's output.
+A thin wrapper around the engine (ml/model2/crie_deployment/crie_engine.py, which loads
+crie_model.joblib once): it translates an incident into the engine's call, and the engine's
+answer into the API's.
 
 CRIE ONLY RECOMMENDS. Nothing here, or in the engine, carries out an action: the answer is a list
 for an analyst, who approves or rejects it. A person does the fix, or the site's gateway (docs/GATEWAY.md).
 
-Not the ML team's final version: the files have no VERSION, model_card.md, metrics.json or
-samples.jsonl yet, so the version names the artifact by its hash, and nothing can be checked
-against the notebook's own output.
+The version names the model file by its hash, unless a VERSION file next to it gives it a name.
 """
 import csv
 import hashlib
@@ -44,7 +42,7 @@ def version() -> str:
     if v.exists():
         return f"crie-{v.read_text().strip()}"
     digest = hashlib.sha256((ENGINE_DIR / "crie_model.joblib").read_bytes()).hexdigest()[:8]
-    return f"crie-unversioned-{digest}"  # no VERSION file handed over yet
+    return f"crie-unversioned-{digest}"  # no VERSION file: the model file's own hash
 
 
 @lru_cache(maxsize=1)
@@ -85,7 +83,7 @@ def _technique(incident: dict, e) -> str | None:
 
 
 def recommend(incident: dict) -> dict:
-    """R0 input -> R0 output. Never raises for a well-formed incident; never carries anything out."""
+    """One incident in, its fixes out. Never raises for a well-formed incident; never carries anything out."""
     e = _engine()
     ctx = incident.get("context") or {}
     model = incident.get("model")
@@ -144,9 +142,8 @@ def recommend(incident: dict) -> dict:
             "version": version(),
             "fallback": {
                 "technique": re.sub(r"\..*$", "", technique),
-                # CRIE's files have no technique -> MITRE mitigation table (build_knowledge.py builds it from the
-                # ATT&CK bundle, which was not handed over), so it names the technique and the dashboard lists
-                # MITRE's mitigations for it from its own table.
+                # CRIE's files have no technique -> MITRE mitigation table, so it names the technique and the
+                # dashboard lists MITRE's mitigations for it from its own table.
                 "mitigations": [],
             },
             "human_approval_required": True,
