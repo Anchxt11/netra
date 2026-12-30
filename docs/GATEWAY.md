@@ -1,6 +1,6 @@
 # The gateway: connecting NETRA to any company's site
 
-NETRA used to watch one site, our own lab. The gateway makes it a module you can put in front of any website, and it is what turns two approved fixes into something that really happens.
+The gateway connects NETRA to a website, whatever it is built with. It is also what turns two approved fixes into something that really happens.
 
 It is a **reverse proxy**: a small server that stands in front of the company's site. Visitors talk to it, and it passes their requests on. The site itself doesn't change.
 
@@ -110,8 +110,8 @@ What the gateway will do next: [the plan](FUTURE_PLAN.md).
 
 Tests: `tests/test_gateway_container.py` runs the real gateway between a stand-in site and a stand-in NETRA (needs Docker), `tests/test_api_gateway.py` runs NETRA's side on a real Postgres.
 
-## Why this way
-We looked at how companies that do this for a living solve it, and copied the parts that fit:
+## The same ideas elsewhere
+Companies that do this for a living rely on the same principles:
 
 - Detection and enforcement kept apart, with the proxy fetching its decisions: [CrowdSec](https://docs.crowdsec.net/u/bouncers/nginx).
 - A reverse proxy needs no change to the site's code: [Fastly](https://www.fastly.com/documentation/guides/next-gen-waf/deployment-types/reverse-proxy-deployment/about-reverse-proxy-deployment).

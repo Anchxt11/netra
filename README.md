@@ -186,7 +186,7 @@ All 23 attacks, all 12 rules, tests and troubleshooting: [docs/RUNNING.md](docs/
 ### What's in the repo
 | folder | what it holds |
 |---|---|
-| `frontend/` | the dashboard |
+| `frontend/` | the dashboard: [how it works](frontend/docs/HOW_IT_WORKS.md), [how it looks](frontend/docs/DESIGN.md) |
 | `api/` | REST and WebSocket API, sign-in, approvals |
 | `gateway/`, `sites/`, `normalizer/` | the gateway in front of a site, one settings file per site, and its lines turned into events |
 | `processor/`, `rules/` | the detection engine and its rules |
@@ -194,7 +194,7 @@ All 23 attacks, all 12 rules, tests and troubleshooting: [docs/RUNNING.md](docs/
 | `ops/` | scheduled jobs: health checks, reports, Power BI data |
 | `lab/`, `simulator/`, `replay/` | real attacks, simulated traffic, recorded traffic |
 | `contracts/` | the message formats the parts agree on |
-| `docs/` | guides, measurements, the plan, and the video with [the source of every number in it](docs/demo/storyboard.md) |
+| `docs/` | guides, measurements, the plan, and the video with [the source of every number in it](docs/demo/README.md) |
 
 ## Team
 Mana Sharma · Anchit Gupta · Japtej Singh Bhullar · Harshita Baheti · Aleena Ansari · Gaurang Goel

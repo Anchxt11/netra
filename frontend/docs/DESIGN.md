@@ -1,6 +1,6 @@
-# NETRA design system v2: "warm data"
+# NETRA design system: "warm data"
 
-Adopted 2026-10-07. Replaces the v1 "phosphor glass" system. Mockups: the Design canvas "NETRA brand and UI direction" (Dashboard B and the landing page are the chosen boards). Tokens: `src/styles/tokens.css`.
+How the dashboard and the website look, and why. The colours, sizes and fonts are in `src/styles/tokens.css`.
 
 ## The idea
 Data is warm when it arrives and cools as it ages. NETRA shows that cooling and asks a person to act before it is gone. Every screen is quiet by default (big numbers, few lines, lots of dark space) and comes alive on contact: tiles wake up, open and animate only when hovered, focused or clicked.
@@ -35,7 +35,7 @@ Going cold is shown by the ash colour plus the ACT NOW tier and a solid rust tim
 - Cards: graphite, 24 to 28 px radius, a hairline border and a faint top highlight. Rows 14, buttons 12, pills round. Circles only for gauges and the radar.
 - Hover: the card lifts 4 px and ember light spreads from its top-left corner (`--ember-light`).
 - Glass (blur, `--glass-*`) only for the nav pill, open tiles, the fixes overlay and toasts.
-- The incident card keeps one texture: a faint grid of ember dots fading from its top-right corner (the v1 pixel field, reduced to a whisper).
+- The incident card keeps one texture: a faint grid of ember dots fading from its top-right corner.
 
 ## Charts
 - Step lines over a faint live trace: one step per bucket, labelled with its value and change; a rust step means flagged traffic rose. ECharts only through `src/lib/echartsTheme.ts`.
@@ -47,7 +47,7 @@ Going cold is shown by the ash colour plus the ACT NOW tier and a solid rust tim
 - Landing: the hero line ("cooling words": each novelty arrives ember-hot and cools to grey), one slow ember ribbon, the dotted globe, and ONE particle transition: the globe's dots break apart and re-form as the dashboard as you scroll (`PixelMorph`). The five steps are hover-alive cards, not a pinned scroll.
 - `prefers-reduced-motion`: crossfades only; nothing loops.
 
-## Kept from v1
+## Signature elements
 The eye mark and wordmark, the centred glass nav pill (DASHBOARD, ENGINES, HOME; no call to action), the live heartbeat trace instead of a pulsing dot, the segmented countdown ring, the evidence bar, the radar threat scope, the dotted globe and the pixel break-apart.
 
 ## Accessibility

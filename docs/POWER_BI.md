@@ -1,6 +1,6 @@
 # NETRA in Power BI
 
-Written 2026-10-07 (build plan A5) for someone opening Power BI for the first time. Menu names were checked that day against Microsoft's own pages, listed under "Sources" at the end. If a button looks different on your screen, follow the source page: Power BI Desktop updates every month.
+For someone opening Power BI for the first time. Menu names follow Microsoft's own pages, listed under "Sources" at the end. If a button looks different on your screen, follow the source page: Power BI Desktop updates every month.
 
 ## What you get
 One report page, **NETRA Ops**, that refreshes itself every 30 seconds while it is open:
@@ -103,14 +103,14 @@ Select a visual type in the **Visualizations** pane, then drag fields from the *
 ## 6. From a second laptop on the same network
 On **the laptop running Docker**:
 1. Find its address: in a terminal, run `ipconfig` and note the **IPv4 Address** of the Wi-Fi or Ethernet adapter, for example `192.168.1.23`.
-2. Make sure the network is set to **Private**, not Public (Windows **Settings** > **Network & internet** > your connection > **Network profile type**). Don't do this on a venue or public Wi-Fi: use a phone hotspot or your own router.
-3. Put `POSTGRES_BIND=0.0.0.0` in the repo's `.env` (create it if needed) and run `make up` again: without it, Postgres answers this laptop only. Take the line out after the demo.
+2. Make sure the network is set to **Private**, not Public (Windows **Settings** > **Network & internet** > your connection > **Network profile type**). Don't do this on public Wi-Fi: use a phone hotspot or your own router.
+3. Put `POSTGRES_BIND=0.0.0.0` in the repo's `.env` (create it if needed) and run `make up` again: without it, Postgres answers this laptop only. Take the line out again when you are done.
 
    Then allow Postgres through Windows Firewall. In **PowerShell run as administrator**:
    ```
    New-NetFirewallRule -DisplayName "NETRA Postgres for Power BI" -Direction Inbound -Protocol TCP -LocalPort 5432 -Action Allow -Profile Private
    ```
-   After the demo, remove it:
+   When you are done, remove it:
    ```
    Remove-NetFirewallRule -DisplayName "NETRA Postgres for Power BI"
    ```
@@ -133,7 +133,7 @@ On **the second laptop**:
 ## The Fabric Real-Time Intelligence path (the cloud version)
 The same idea without Postgres in the middle. Microsoft Fabric reads the event stream directly from Redpanda's Kafka-compatible endpoint, stores it in an **Eventhouse** (a KQL database), and shows a **Real-Time Dashboard** that refreshes as data arrives. You need a Fabric workspace with a Fabric capacity or a trial, and Contributor rights in it.
 
-**What Redpanda needs first.** Fabric's Apache Kafka source connects from the cloud. Microsoft's page requires a broker that is **publicly reachable** (not behind a firewall or NAT, unless you set up Eventstream's private network support), with **SASL_SSL** (SASL username and password over TLS; mechanism PLAIN, SCRAM-SHA-256 or SCRAM-SHA-512) or mTLS. Our laptop Redpanda (`--mode dev-container`, plaintext, on a home network) is neither. The usual route is a managed Redpanda cluster with SASL/SCRAM and TLS, to which the simulator and processor publish the same topics. The topics, messages and processor stay unchanged.
+**What Redpanda needs first.** Fabric's Apache Kafka source connects from the cloud. Microsoft's page requires a broker that is **publicly reachable** (not behind a firewall or NAT, unless you set up Eventstream's private network support), with **SASL_SSL** (SASL username and password over TLS; mechanism PLAIN, SCRAM-SHA-256 or SCRAM-SHA-512) or mTLS. The Redpanda in this repo (`--mode dev-container`, plaintext, on your own machine) is neither. The usual route is a managed Redpanda cluster with SASL/SCRAM and TLS, to which the simulator and processor publish the same topics. The topics, messages and processor stay unchanged.
 
 1. **Eventstream.** In your Fabric workspace select **+ New item** > **Eventstream**, and name it `netra-events`.
 2. **Source.** Select **Connect data sources** (or **Add source** > **Connect data sources** on the ribbon), then **Apache Kafka**. On the **Connect** page select **New connection**:
@@ -154,9 +154,9 @@ The same idea without Postgres in the middle. Microsoft Fabric reads the event s
    Adjust the column types to what the table creation in step 3 inferred.
 5. **Live refresh.** **Manage** tab > **Refresh settings** > **Live refresh**, choose the rates, select **Done**, then **Save**.
 
-What changes from the laptop version: freshness is measured from `event_ts` to Fabric's ingestion rather than to ClickHouse, and incidents, decisions and job runs (which live in Postgres) need their own path, for example a Postgres CDC source in the same eventstream. That is out of scope for the demo.
+What changes from the laptop version: freshness is measured from `event_ts` to Fabric's ingestion rather than to ClickHouse, and incidents, decisions and job runs (which live in Postgres) need their own path, for example a Postgres CDC source in the same eventstream.
 
-## Sources (checked 2026-10-07)
+## Sources
 - PostgreSQL connector (Npgsql included, Import or DirectQuery, Database sign-in, the unencrypted prompt): https://learn.microsoft.com/en-us/power-query/connectors/postgresql
 - Get data and Navigator in Power BI Desktop: https://learn.microsoft.com/en-us/power-bi/connect-data/desktop-quickstart-connect-to-data
 - Measures (**Modeling** > **New measure**, the **Data** pane): https://learn.microsoft.com/en-us/power-bi/transform-model/desktop-measures

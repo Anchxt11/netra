@@ -2,8 +2,8 @@
 
     python ml/atde/eval_baselines.py
 
-Reads data/replay/ (flows_test.jsonl, labels_test.jsonl) and prints the tables in docs/ML_EVAL.md
-("Against simple baselines"). Nothing is trained or changed.
+Reads data/replay/ (flows_test.jsonl, labels_test.jsonl) and prints the comparison in docs/ML_EVAL.md
+("How well it does"). Nothing is trained or changed.
 
   base rate       the share of malicious rows: the PR-AUC of a coin flip
   one feature     cnt_600s alone, the number of connections from the same address in 10 minutes. It can

@@ -1,15 +1,15 @@
-"""Old cutoff against the calibrated cutoff, on the held-out test split (data/replay/).
+"""The model's own cutoff against the calibrated one, on the held-out test split (data/replay/).
 
     python ml/atde/eval_calibration.py
 
 Scores data/replay/flows_test.jsonl exactly as ml/atde/eval_replay.py does (time order, each stream's
 own history), joins data/replay/labels_test.jsonl, and prints, per stream and overall:
-  old  is_anomaly (decision_function < 0, anomaly score > 0.5)
-  new  above_alert_cutoff (anomaly score > the stream's 99th percentile of benign validation scores)
+  own         is_anomaly (decision_function < 0, anomaly score > 0.5)
+  calibrated  above_alert_cutoff (anomaly score > the stream's 99th percentile of benign validation scores)
 with precision, recall, F1, the confusion counts and the false-alarm rate on benign test rows, and
 PR-AUC of the raw anomaly score and of the calibrated risk_score. The test split is only evaluated
 here; the calibration itself comes from the validation split (ml/model1/build_calibration.py).
-Prints a Markdown section for docs/ML_EVAL.md.
+Prints a Markdown table; the short version is in docs/ML_EVAL.md.
 """
 import sys
 from datetime import datetime, timezone
@@ -55,8 +55,8 @@ def main():
         y = g["y"].to_numpy()
         pr_raw = average_precision_score(y, g["anomaly_score"])
         pr_risk = average_precision_score(y, g["risk_score"])
-        for label, col in (("old: anomaly score > 0.5", "is_anomaly"),
-                           ("new: risk above the p99 cutoff" + (f" ({cal[name]['alert_cutoff_anomaly_score']:.6f})" if name in cal else ""),
+        for label, col in (("its own: anomaly score > 0.5", "is_anomaly"),
+                           ("calibrated: risk above the p99 cutoff" + (f" ({cal[name]['alert_cutoff_anomaly_score']:.6f})" if name in cal else ""),
                             "above_alert_cutoff")):
             m = counts(y, g[col].to_numpy(dtype=bool))
             pr = f"{pr_raw:.4f} (raw score)" if col == "is_anomaly" else f"{pr_risk:.4f} (risk score)"
