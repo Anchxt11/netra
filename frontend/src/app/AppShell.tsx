@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useState } from "react";
 import { useNetra } from "../store/useNetra";
 import { MotionConfig } from "motion/react";
-import { Outlet, useLocation, useSearchParams } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import { TopBar } from "../features/topbar/TopBar";
 import { PixelField } from "../components/PixelField";
 import { BootScreen } from "../components/BootScreen";
@@ -21,10 +21,7 @@ function alreadyBooted(): boolean {
 
 export function AppShell() {
   const { pathname } = useLocation();
-  const [params] = useSearchParams();
   const landing = pathname === "/";
-  // "console" = the quieter dashboard theme (src/styles/console.css). ?surface=original shows the unmuted tokens.
-  const surface = landing ? "landing" : params.get("surface") === "original" ? "original" : "console";
 
   // The boot screen plays once per session, before the landing page or the live dashboard.
   const [booting, setBooting] = useState(() => (landing || pathname === "/live") && !alreadyBooted());
@@ -43,8 +40,8 @@ export function AppShell() {
   return (
     // reducedMotion="user": motion animations switch off when the OS asks for reduced motion.
     <MotionConfig reducedMotion="user">
-      <div className={styles.shell} data-surface={surface}>
-        {/* v2: the pixel field lives on the landing page only; the dashboard stays quiet. */}
+      <div className={styles.shell} data-surface={landing ? "landing" : "console"}>
+        {/* The pixel field lives on the landing page only; the dashboard stays quiet. */}
         {landing && <PixelField intensity={LANDING_FIELD_INTENSITY} />}
         <TopBar />
         <main className={styles.page}>

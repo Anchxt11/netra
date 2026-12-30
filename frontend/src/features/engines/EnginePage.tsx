@@ -37,7 +37,7 @@ export function EnginePage({ title, subtitle, models }: { title: string; subtitl
             </ol>
           </GlassCard>
 
-          <Panel title="Model card" corners={["tr", "bl"]} className={styles.card}>
+          <Panel title="Model card" className={styles.card}>
             <dl className={styles.facts}>
               {facts.map(([label, value]) => (
                 <div key={label}>

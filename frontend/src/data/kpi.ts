@@ -1,7 +1,7 @@
 // Live KPIs: their order, levels and the alert crossing rules (contracts/LIVE_API.md 4.1, 4.2).
 // The backend computes these itself (api/app/kpi_rules.py); the simulated feed uses this copy,
 // so both sources raise alerts at exactly the same moments. Keep the two in step.
-import type { KpiLevel, KpiName, KpiThresholds, KpiUnit } from "./types.ts";
+import type { KpiLevel, KpiName, KpiUnit } from "./types.ts";
 
 /** The strip's order. */
 export const KPI_ORDER: readonly { name: KpiName; unit: KpiUnit }[] = [
@@ -26,9 +26,6 @@ export function levelOf(value: number | null, warn: number | null, crit: number 
   if (warn !== null && value >= warn) return "warn";
   return "ok";
 }
-
-export const noLines = (): KpiThresholds =>
-  Object.fromEntries(KPI_NAMES.map((n) => [n, { warn: null, crit: null }])) as KpiThresholds;
 
 export interface KpiTransition {
   action: "open" | "level" | "clear";

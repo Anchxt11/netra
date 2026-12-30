@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ReactNode } from "react";
-import { createBrowserRouter, Navigate, type RouteObject } from "react-router-dom";
+import { createBrowserRouter, Navigate } from "react-router-dom";
 import { AppShell } from "./AppShell";
 import { RequireSession } from "./RequireSession";
 
@@ -13,10 +13,6 @@ const RemediationEngine = lazy(() => import("../pages/RemediationEngine").then((
 const Login = lazy(() => import("../pages/Login"));
 const Thresholds = lazy(() => import("../pages/Thresholds"));
 const page = (element: ReactNode) => <Suspense fallback={null}>{element}</Suspense>;
-
-// The design review page (/kit): only while developing. The demo build leaves it out entirely.
-const Kit = import.meta.env.DEV ? lazy(() => import("../pages/Kit")) : null;
-const devOnly: RouteObject[] = Kit ? [{ path: "/kit", element: page(<Kit />) }] : [];
 
 export const router = createBrowserRouter([
   {
@@ -40,7 +36,6 @@ export const router = createBrowserRouter([
               { path: "remediation", element: page(<RemediationEngine />) },
             ],
           },
-          ...devOnly,
         ],
       },
       { path: "*", element: <Navigate to="/" replace /> },

@@ -4,8 +4,7 @@ WORKDIR /srv
 COPY api/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY api/app ./app
-COPY api/tools ./tools
-# CRIE (model 2): the wrapper, the ML team's engine and model, and the D3FEND tables it reads.
+# CRIE (the fix recommender): the wrapper, its engine and model, and the D3FEND tables it reads.
 COPY ml/crie ./ml/crie
 COPY ml/model2/crie_deployment ./ml/model2/crie_deployment
 COPY ml/model2/d3fend_techniques.json ml/model2/d3fend_action_mapping.csv ./ml/model2/

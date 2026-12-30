@@ -15,7 +15,7 @@ interface Props {
   children: ReactNode;
 }
 
-/** Fully round, 22px, IBM Plex Mono 11px, uppercase. */
+/** A small pill, fully round, one line. */
 export function Chip({ tone = "neutral", solid, dashed, dot, className, children }: Props) {
   const cls = [styles.chip, styles[tone], solid && styles.solid, dashed && styles.dashed, className]
     .filter(Boolean)
@@ -24,16 +24,6 @@ export function Chip({ tone = "neutral", solid, dashed, dot, className, children
     <span className={cls}>
       {dot && <i className={styles.dot} aria-hidden="true" />}
       {children}
-    </span>
-  );
-}
-
-/** "DETECTED BY RULES + AI": violet half, then cyan half. */
-export function SplitChip({ left, right }: { left: string; right: string }) {
-  return (
-    <span className={styles.split}>
-      <span className={styles.splitRule}>{left}</span>
-      <span className={styles.splitAi}>{right}</span>
     </span>
   );
 }

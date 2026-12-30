@@ -1,14 +1,10 @@
 import type { ReactNode } from "react";
 import styles from "./Panel.module.css";
 
-type Corner = "tl" | "tr" | "bl" | "br";
-
 interface Props {
   title: string;
   /** Muted text on the right of the title, e.g. "7 OPEN". */
   meta?: ReactNode;
-  /** v1 corner ticks: accepted for compatibility, no longer drawn (DESIGN.md v2). */
-  corners?: Corner[];
   className?: string;
   children?: ReactNode;
   /** Lets the first-visit tour point at this box. */

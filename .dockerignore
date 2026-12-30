@@ -4,12 +4,8 @@
 frontend
 data
 docs
-notebooks
-reports
-Concurrency
 lab
 simulator
-generator
 ml/model2/out
 ml/model2/*.ipynb
 **/__pycache__

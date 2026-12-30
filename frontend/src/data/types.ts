@@ -1,23 +1,4 @@
-// Shapes from docs/DATA_CONTRACT.md. Raw events match docs/backend/raw_event.schema.json exactly.
-
-export interface RawEvent {
-  event_id: string;
-  event_ts: string;
-  source: "web" | "auth" | "endpoint" | "network" | "gateway";
-  user: string;
-  ip: string;
-  event_type: "http_request" | "login" | "logout" | "data_transfer" | "process_start";
-  severity: "low" | "medium"; // the generator's raw flag. NOT incident severity: never display it as severity.
-  status: "success" | "failure";
-  host: string;
-  bytes_out: number;
-  process: string;
-  method: string;
-  path: string;
-  http_status: number;
-  user_agent: string;
-  response_ms: number;
-}
+// The shapes every page works with.
 
 export type AttackType =
   | "brute_force"

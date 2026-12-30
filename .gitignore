@@ -30,16 +30,14 @@ Thumbs.db
 # Logs
 *.log
 
-# Data stays out of git, except the files a service reads:
-# the simulator's labels and the held-out replay set (flow-replay, ml/atde/eval_replay.py).
+# Data stays out of git, except the recorded firewall and flow lines (flow-replay, ml/atde/eval_replay.py).
 data/*
-!data/labels.jsonl
 !data/replay/
 data/replay/*
 !data/replay/flows_test.jsonl
 !data/replay/labels_test.jsonl
 
-# The ML team's raw downloads and big intermediates (their notebooks rebuild them)
+# Raw downloads and big intermediates of the models (the notebooks rebuild them)
 *.parquet
 *.zip
 *.rar
@@ -54,12 +52,6 @@ elastic/
 !ml/**/*.pkl
 !ml/model2/*.csv
 !ml/model2/out/*.csv
-
-# Power BI CSV snapshots (made by export_csvs.sh): local only
-powerbi_exports/
-
-# nested copy of the repo (was a gitlink)
-netra/
 
 # A company's own settings file can hold its gateway key. Only these three belong to the repo.
 sites/*.env

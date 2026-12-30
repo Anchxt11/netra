@@ -1,4 +1,4 @@
-// NEEDS ATTENTION: the ranked queue. Spec: docs/PAGES.md, "Left". Order comes only from src/lib/rank.ts.
+// NEEDS ATTENTION: the ranked queue. Its order comes only from src/lib/rank.ts.
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useLocation } from "react-router-dom";
@@ -138,7 +138,7 @@ export function Queue() {
   });
 
   return (
-    <Panel title="Needs attention" corners={["tl", "br"]} className={styles.panel} tourId="queue">
+    <Panel title="Needs attention" className={styles.panel} tourId="queue">
       <div className={styles.list} onKeyDown={onKeyDown}>
         <AnimatePresence initial={false} mode="popLayout">
           {items}
