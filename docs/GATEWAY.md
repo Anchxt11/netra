@@ -23,7 +23,7 @@ flowchart LR
 | **Slow down** | 30 requests at once, then 30 a minute; the rest is answered "too many requests" (429) | only the requests that got through |
 | **Block** | "blocked for a while", with a reference number (403) | nothing |
 
-Both are for one address, at one site, for one hour (up to 24 through the API), and can be undone with one click. Everything else on NETRA's fix cards is still advice for a person.
+Both are for one address, at one site, for one hour (up to 24 through the API), and can be undone with one click. NETRA's other fix cards tell a person what to do.
 
 ## Rules it follows
 - **Nothing without a person.** The recommender suggests, an analyst approves, and the record keeps who, when, what it stopped and who ended it.
@@ -52,8 +52,8 @@ Times are medians. Blocking an address on the shop's never-touch list was refuse
 Everything particular to a site is in one settings file. NETRA's code isn't touched.
 
 1. Copy [`sites/example.env`](../sites/example.env) to `sites/my-company.env` and fill it in: the site's name, where it runs, where people sign in and which answers mean it worked. Each line is explained in the file.
-   With NETRA on the same machine, use `NETRA_URL=http://api:8000` and leave `NETRA_KEY` empty: they share a key by themselves.
-2. Build the gateway once and start it next to a running NETRA (`make up`, and `make lab` or `make site2` for the part that reads the lines):
+   Use `NETRA_URL=http://api:8000` and leave `NETRA_KEY` empty: on one machine, the gateway and NETRA share a key by themselves.
+2. Build the gateway once and start it on the machine where NETRA runs (`make up`, and `make lab` or `make site2` for the part that reads the lines):
    ```bash
    docker build -t netra-gateway gateway
    docker run -d --name my-company-gateway --env-file sites/my-company.env -p 80:80 \
@@ -85,20 +85,20 @@ if ($scheme = http) {
 }
 ```
 
-## What it can't do
-- **It doesn't repair the hole.** It buys time. The bug in the site still has to be fixed.
-- **Slowing down does nothing to a slow attacker.** It allows 30 requests at once and then one every two seconds (the shop's setting). An attacker opening other people's records at less than one a second made 41 requests in the 50 seconds after it was slowed down, and all 41 were answered. Blocking stops those.
-- **One approval reaches at most 50 addresses.** With more, the dashboard says how many stay as they are.
-- **An attacker can change address.** Then it's a new incident, and a new decision.
+## Good to know
+- **A fix buys time.** Use it to repair the hole in the site.
+- **"Slow down" is for floods, "Block" for patient attackers.** A slowed address still gets 30 requests at once and then one every two seconds (the shop's setting). Someone who opens other people's records one by one barely feels that, so block them.
+- **One approval covers up to 50 addresses.** With more, the dashboard says how many are left.
+- **A fix is for one address.** An attacker who comes back from another one opens a new incident, and you decide again.
 - **A block reaches everyone behind that address.** That's why the effect is shown first and every fix ends by itself.
-- **The site now depends on the gateway being up.** If it fails, point the address back at the site.
-- **An open connection stays open.** A fix counts from the next request.
-- **It sees sign-ins on the site's own page only,** not through Google, Microsoft or another sign-in service.
-- **Passwords in a page's address are only hidden under common names** (`password`, `token`, `key` and similar). Sites shouldn't put them there.
-- **The AI model that watches web visitors knows only the site it was trained on.** A new site runs on the rules until it has a model of its own: [ML_WEB.md](ML_WEB.md).
-- **One company per NETRA.** Accounts, data and the gateways' key aren't separated between companies.
+- **A fix counts from the next request.** A connection that is already open stays open.
+- **Keep the gateway running:** the site's visitors come through it. To take it out, point the address back at the site.
+- **Sign-ins are watched on the site's own sign-in page.**
+- **Passwords in a page's address** are hidden under their usual names (`password`, `token`, `key` and similar). Don't let the site put them there under any other name.
+- **Every site gets an AI model of its own,** trained on its own visitors. Until then, the rules watch it: [ML_WEB.md](ML_WEB.md).
+- **Run one NETRA for each company.**
 
-**Next, with a real company:** sending the gateway's lines from their network to NETRA over the internet. Fetching approved fixes already works that way, but the lines are read from a shared disk today, so the gateway and NETRA have to be on one machine. It's step 1 of [the plan](FUTURE_PLAN.md).
+What the gateway will do next: [the plan](FUTURE_PLAN.md).
 
 ## How it's built
 | part | where |

@@ -93,7 +93,7 @@ make attack-evasion      # every evasion attack
 **Simulated attacks** (`make sim`, no real requests): `brute_force`, `credential_stuffing`, `account_takeover`, `web_scan`, `data_exfiltration`, `admin_abuse`, `http_flood`.
 
 ## Approve a fix and watch it happen
-Two fixes are carried out by NETRA itself: slow an address down, or block it, for an hour. The rest are advice for a person.
+Two fixes are carried out by NETRA itself: slow an address down, or block it, for an hour. The other suggestions tell a person what to do.
 
 1. Start `make up`, `make lab` and the dashboard, and sign in.
 2. Attack: `make attack SCENARIO=http_flood`. The incident appears in the queue.
@@ -101,7 +101,7 @@ Two fixes are carried out by NETRA itself: slow an address down, or block it, fo
 4. The gateway confirms within a few seconds. Attack again: the attacker gets 429 or 403, and the count of stopped requests goes up.
 5. **Undo** puts the address back at once.
 
-How it works, how to connect another site, and what it can't do: [GATEWAY.md](GATEWAY.md).
+How it works, and how to connect another site: [GATEWAY.md](GATEWAY.md).
 
 ## The detection rules
 Twelve YAML files in [`rules/sigma`](../rules/sigma), inspired by the Sigma format.

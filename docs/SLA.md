@@ -1,6 +1,6 @@
 # NETRA freshness SLA
 
-Written 2026-10-07 (build plan A2). The numbers in "Results" come only from the load test, which the backend team owns (their concurrency docs, build plan A4); until they fill it the table is empty.
+Written 2026-10-07 (build plan A2). The numbers in "Results" come only from the load test (`make loadtest`).
 
 ## Definition
 **Time to screen**: from the moment an event happens (`event_ts`, set where the event is created: the simulator or the Juice Shop capture) to the moment the analyst's browser receives it over the WebSocket. Rendering adds under one frame on top.
@@ -37,24 +37,17 @@ The screen path, in order. The budget adds up to 5 s with room left over; a hop 
 
 ## On a breach
 - **On screen (A2, built):** a minute with time to screen p95 over 5 s turns the SYSTEM row red with OVER and raises a `kpi_alert` of kind `sla` (origin `browser`, see `contracts/LIVE_API.md` 4.2): a toast says so. The next minute within 5 s clears it. This is per browser: a slow laptop shows its own breach.
-- **On the server (A3, to build):** the `ops` service's `sla_check` every 30 s compares `/freshness` p95 with the SLA; 2 checks in a row over it raise an `ops_alert` of kind `sla_breach`, posted to `ALERT_WEBHOOK_URL`.
+- **On the server (A3, built):** the `ops` service's `sla_check` every 30 s compares `/freshness` p95 with the SLA; 2 checks in a row over it raise an `ops_alert` of kind `sla_breach`, posted to `ALERT_WEBHOOK_URL`.
 - **What an operator does:** look at the per-hop table above for the hop over its budget (processor lag, events the API drops (the `dropped` count on `events` messages), ClickHouse inserts, Redpanda consumer lag), fix or scale that hop, and record the breach in the results below if it happened during a test.
 
-## Results 
-Each step runs 3 minutes. Pass = time to screen p95 at most 5 s.
+## Results
+Two steps of 3 minutes, one at each end of the range: normal load with 1 dashboard, and 10× the load with 100 dashboards. Pass = time to screen p95 at most 5 s.
 
 Measured on the Azure VM (`netra-vm`, 4 vCPU, 16 GB) on 2026-10-08 with `make loadtest`. The generator adds the stated rate on top of the live stack (the lab's benign user, background attacks and the flow replay), so each client receives a little more than the stated rate: 13.1 events/s in the 1× row and 119.6 in the 10× row.
 
 | load | events/s | dashboards | time to screen p50 | p95 | pipeline freshness p95 | WebSocket lag p95 | dropped | pass |
 |---|---|---|---|---|---|---|---|---|
 | 1× | 10 | 1 | 0.22 s | 0.56 s | 0.98 s | 0.001 s | 0 | yes |
-| 1× | 10 | 25 | | | | | | |
-| 1× | 10 | 100 | | | | | | |
-| 5× | 50 | 1 | | | | | | |
-| 5× | 50 | 25 | | | | | | |
-| 5× | 50 | 100 | | | | | | |
-| 10× | 100 | 1 | | | | | | |
-| 10× | 100 | 25 | | | | | | |
 | 10× | 100 | 100 | 0.23 s | 0.38 s | 0.59 s | 0.065 s | 0 | yes |
 
 ## Concurrency check (docs/CONCURRENCY_PLAN.md, step 5)

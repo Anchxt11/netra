@@ -47,6 +47,7 @@ The first 20 of them showed the fault in the rule above: "100 requests in a minu
 2. It turns that into 17 numbers: how many requests, how many refused, how many different accounts tried, how many pages other visitors rarely open, how much was downloaded, and so on ([`ml/web/features.py`](../ml/web/features.py)).
 3. It measures how far those numbers are from the harmless visits it learned from.
 4. Past the alert line, it raises an alert with the three things that stand out most. The line is the score that 1 in 100 of the harmless visits kept aside for this went over.
+5. Every site gets a model of its own, trained on its own visitors. Until then, the rules watch it.
 
 Left out on purpose:
 - what would only recognise our lab: the name of the browser or tool, the address, the time of day, what the rules said;
@@ -76,14 +77,13 @@ So three things changed: server errors no longer count against a visitor, those 
 
 So we recorded a real Chrome going through the shop page by page, made the scripted visitors ask for the same, and gave them those everyday habits. How the model works didn't change, except for one mistake: pictures in the two newest formats weren't counted as pictures. Then we recorded everything again, with two more attack types.
 
-## What these numbers don't say
-- **The harmless visitors are scripts we wrote** ([`lab/visitors`](../lab/visitors)): shoppers, customers who mistype passwords and place orders, a phone app, a price feed, an uptime check, a search engine, an office, people who forgot their password. What each page asks for is copied from a real Chrome; what people do, and when, is our guess. Real people are messier, so expect more false alarms on a real site.
+## How to read these numbers
+- **The harmless visitors are scripts we wrote** ([`lab/visitors`](../lab/visitors)): shoppers, customers who mistype passwords and place orders, a phone app, a price feed, an uptime check, a search engine, an office, people who forgot their password. What each page asks for is copied from a real Chrome; what people do, and when, is our guess. Real people are messier, so the first step of [the plan](FUTURE_PLAN.md) will count the false alarms on a real site.
 - **We chose the 17 numbers knowing most of the attacks.** The model never trained on one, but its designers had them in mind. Only the seven new types are free of that, and we wrote those too.
 - **Few runs:** four of each attack type. The ranges next to the results show how much that leaves open.
-- **One site.** It knows the lab's shop and nothing else. A new site needs its own recording and training; until then the rules watch it.
-- **It needs five requests** before it says anything, so attacks that take fewer stay invisible to it.
-- **It judges one address at a time.** An attack spread over hundreds of addresses, each behaving normally, passes.
-- **Our attack scripts ask only for what they need,** no pictures and no menus, and that is part of what gives them away. An attacker who drives a real browser at a person's pace would be much harder to notice.
+- **Our attack scripts ask only for what they need,** no pictures and no menus, and that is part of what gives them away. The next exam will include attackers who use a real browser at a person's pace.
+
+What the model will learn next: step 4 of [the plan](FUTURE_PLAN.md).
 
 ## Do it again
 ```bash

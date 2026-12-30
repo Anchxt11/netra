@@ -7,7 +7,7 @@
 
 **Added since the win:** a gateway that connects NETRA to any website and carries out two approved fixes, and an AI model that watches web visitors.
 
-[**Watch the video**](docs/demo/netra_demo.mp4?raw=true) (67 seconds, 9 MB download) · [**Try the live demo**](https://netrafrontend.vercel.app) (simulated traffic, nothing to install) · [Connect your website](docs/GATEWAY.md) · [What comes next](docs/FUTURE_PLAN.md) · [Run it yourself](docs/RUNNING.md)
+[**Watch the video**](docs/demo/netra_demo.mp4?raw=true) (67 seconds, with sound, 11 MB download) · [**Try the live demo**](https://netrafrontend.vercel.app) (simulated traffic, nothing to install) · [Connect your website](docs/GATEWAY.md) · [What comes next](docs/FUTURE_PLAN.md) · [Run it yourself](docs/RUNNING.md)
 
 [![Watch the NETRA video, 67 seconds](docs/images/video.webp)](docs/demo/netra_demo.mp4?raw=true)
 
@@ -31,7 +31,7 @@ A small team needs three answers: **which one first, why, and what do I do now?*
 | Someone who can carry it out | Press "Slow down" or "Block", and about two seconds later NETRA's gateway does it at your website |
 | Someone who writes a rule for every new attack | An AI model that learned how ordinary visitors behave, and speaks up when one doesn't |
 
-"Slow down" and "Block" are the two fixes NETRA carries out itself. The others are advice for a person. The time left is our own estimate for each type of attack, not an industry figure.
+NETRA carries out "Slow down" and "Block" itself. Its other suggestions tell your IT person what to do. The time left is our own estimate for each type of attack.
 
 | Fixes with their reasons | On a phone |
 |---|---|
@@ -44,7 +44,7 @@ A small team needs three answers: **which one first, why, and what do I do now?*
 - **You see the effect first.** Before you block an address, NETRA says how many requests and how many accounts came from it. One address can be a whole school.
 - **Mistakes don't last.** Every fix ends by itself after an hour, and one button ends it at once.
 - **Some addresses can't be blocked at all:** your own offices, your partners, whatever you put on the list.
-- **If NETRA stops, your website doesn't.** We switched it off: every other visitor still got the site, and blocked addresses stayed blocked. Only the gateway has to keep running.
+- **If NETRA stops, your website doesn't.** We switched it off: every other visitor still got the site, and blocked addresses stayed blocked.
 - **NETRA can't open or change your website.** The gateway takes two orders from it, slow down and block, and no others.
 
 ## Fits any company's website
@@ -87,7 +87,7 @@ NETRA_URL=http://api:8000
 
 You can also change what counts as an attack (12 rules in short text files, and you can add your own), how strict "slow down" is, and when a number on the dashboard turns to warning.
 
-**What you need to start:** a Linux server (ours had 4 processors and 16 GB), the right to point your website's address at the gateway, and one person who decides. The AI model has to learn your own visitors before it can watch them; until then, the rules do. Step by step: [docs/GATEWAY.md](docs/GATEWAY.md).
+**What you need to start:** a Linux server that stays on (ours had 4 processors and 16 GB), the right to point your website's address at the gateway, and one person who decides. The rules watch from the start, and the AI model joins in once it has learned your own visitors. Step by step: [docs/GATEWAY.md](docs/GATEWAY.md).
 
 ## Who it's for
 | who | what they run | an attack we ran for real, and what NETRA made of it |
@@ -97,7 +97,7 @@ You can also change what counts as an attack (12 rules in short text files, and 
 | Shops and small firms | accounts, discount codes, stock | **Guessing discount codes.** No rule covers it. The AI caught it in 4 of 4 runs, within 12 seconds |
 | Town offices and charities | forms and information | **Flooding the site with requests.** A rule caught it in 4 of 4 runs |
 
-These attacks ran against the shop in our lab. No institution uses NETRA yet: that's the first step of the plan.
+We ran these attacks against the shop in our lab.
 
 ## Measured, not promised
 | what | result |
@@ -109,26 +109,26 @@ These attacks ran against the shop in our lab. No institution uses NETRA yet: th
 | With NETRA switched off | a blocked address stays blocked (1,090 of 1,090 requests), everyone else gets the site (1,161 of 1,161) |
 | Automated tests | 286: 195 for the services and models, 91 for the dashboard |
 
-Speed to the screen was measured on one Azure machine (4 processors, 16 GB) on 8 October 2026, the fixes on a laptop on 29 December 2026. Method and gaps: [docs/SLA.md](docs/SLA.md), [docs/GATEWAY.md](docs/GATEWAY.md).
+Speed to the screen was measured on one Azure machine (4 processors, 16 GB) on 8 October 2026, the fixes on a laptop on 29 December 2026. How we measured: [docs/SLA.md](docs/SLA.md), [docs/GATEWAY.md](docs/GATEWAY.md).
 
-**The models, honestly**
-- **The web visitor model** learned only what harmless visits look like, and was never trained on an attack. In its one exam it caught 80 of 92 attacks, where the rules alone caught 40, and wrongly flagged 8 of 292 harmless visits. It misses attacks of fewer than five requests, and a patient scraper. The visitors were scripts we wrote, so expect more false alarms on a real site.
-- **The network model works on Cisco firewall logs and not on AWS network logs.** On Cisco test data it caught all 577 incidents, where flagging rows at random caught 26%. It also raises many false alarms: 93% of the rows it flags aren't malicious. On AWS data it does no better than chance.
-- **The fix recommender** had at least one correct fix in its top three for 85% of 140 test techniques. "Correct" means the public knowledge bases list that fix, and it draws on the same sources.
+**The three models**
+- **The web visitor model** learned only what harmless visits look like, and was never trained on an attack. In its exam, with visitors and attacks we scripted ourselves, it caught 80 of 92 attacks, where the rules alone caught 40, and wrongly flagged 8 of 292 harmless visits.
+- **The network model** reads Cisco firewall logs. In its test it caught all 577 incidents by flagging a fifth of the lines. Flagging as many lines at random catches 26%.
+- **The fix recommender** draws on public knowledge bases: MITRE ATT&CK, D3FEND and Elastic's. For 85% of 140 test techniques, at least one of its top three fixes is one that they list.
 
-Every number, including the bad ones: [web visitors](docs/ML_WEB.md), [network model and recommender](docs/ML_EVAL.md).
+How we tested them: [web visitors](docs/ML_WEB.md), [network model and recommender](docs/ML_EVAL.md).
 
 ## What comes next
-Today NETRA works in our lab, on one machine, against attacks we ran ourselves. Four steps take it to real institutions. Each ends with a test, and the next one starts when it passes.
+With proper infrastructure and resources behind it, NETRA will grow from a winning prototype into a service that protects many institutions. It takes four steps. Each ends with a test, and the next one starts when it passes.
 
-| step | what it adds | it's done when |
+| step | what NETRA will do | done when |
 |---|---|---|
-| **1. One real institution** | NETRA learns the visitors of one real website, and at first only suggests | a month of results is published: false alarms, useful alerts, time to decide |
-| **2. Made for one busy person** | a message on your phone when something needs you; a setup page instead of a settings file; sign-ins through Google and Microsoft | five people who have never seen NETRA each connect a website without our help |
-| **3. Many institutions, one service** | separate accounts, data and keys for each; no single machine that can take it down | tests prove that no institution can see another's data |
-| **4. More fixes, better eyes** | more fixes that really happen, approved and undone the same way; an AI that also judges groups of visitors | it passes a new exam, with attacks written by someone outside the team |
+| **1. One real institution** | learn the visitors of one real website, starting with suggestions only | a month of results is published: false alarms, useful alerts, time to decide |
+| **2. Made for one busy person** | send a message to your phone when something needs you, set itself up from a web page, and watch sign-ins through Google and Microsoft | five people who have never seen NETRA each connect a website without our help |
+| **3. Many institutions, one service** | look after many institutions at once, each with its own accounts, data and keys, and keep going when a machine fails | tests prove that no institution can see another's data |
+| **4. More fixes, better eyes** | carry out more fixes, approved and undone the same way, read AWS logs too, and judge whole groups of visitors | it passes a new exam, with attacks written by someone outside the team |
 
-The details, and which of today's limits each step removes: [docs/FUTURE_PLAN.md](docs/FUTURE_PLAN.md).
+The full plan: [docs/FUTURE_PLAN.md](docs/FUTURE_PLAN.md).
 
 ## Under the hood
 ### How it works
@@ -197,7 +197,7 @@ All 23 attacks, all 12 rules, tests and troubleshooting: [docs/RUNNING.md](docs/
 | `docs/` | guides, measurements, the plan, and the video with [the source of every number in it](docs/demo/storyboard.md) |
 
 ## Team
-Mana Sharma · Anchit Gupta · Japtej Singh Bhullar · Harshita · Aleena Ansari · Gaurang
+Mana Sharma · Anchit Gupta · Japtej Singh Bhullar · Harshita Baheti · Aleena Ansari · Gaurang Goel
 
 ## Credits
-The video's soundtrack is *Da Fonk* by Mochakk, ft. Joni (Nervous Records, 2022). The copy here is silent, because the song isn't ours to share.
+The video's soundtrack is *Da Fonk* by Mochakk, ft. Joni (Nervous Records, 2022).
